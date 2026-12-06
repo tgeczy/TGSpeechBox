@@ -36,7 +36,15 @@ Historically, the original NV Speech Player relied on Python (`ipa.py`) to:
 This repo has now transitioned to a new **frontend + YAML packs** model that replaces the Python IPA pipeline for runtime use.
 
 ## License and copyright
-TGSpeechBox is Copyright (c) 2014 NV Speech Player contributors, Copyright (c) 2025-2026 Tamas Geczy.
+TGSpeechBox is Copyright (c) 2014 NV Access Limited, Copyright (c) 2025-2026 Tamas Geczy.
+
+### Why MIT, when NV Speech Player is GPLv2
+NV Speech Player, which TGSpeechBox was forked from, was released by NV Access under the GNU General Public License version 2, and the original project still is. In February 2026 NV Access, who hold the copyright to the original code, reviewed a request to relicense this fork and gave written permission to release the original portions under a permissive license (MIT or Apache 2.0), on the condition that NV Access's copyright notices and attribution stay intact in the source. TGSpeechBox chose MIT.
+
+What that means in practice:
+- Files that came from NV Speech Player keep NV Access's notice, `Copyright 2014 NV Access Limited.`, next to `Copyright 2025-2026 Tamas Geczy.` where they have been changed since, and say they are under the MIT License. Files written new for TGSpeechBox carry only the second notice.
+- If you copy this code or build on it, keep those notices and the `LICENSE` file with it, as the MIT License asks.
+- The permission covers this project. It does not change the license of the original NV Speech Player repository, and it has nothing to do with eSpeak NG, whose own license is described under "What's GPLv3" below.
 
 This project uses a dual-license model. The core source code is MIT-licensed, but distributed binaries that link against eSpeak-NG are covered by the GNU General Public License version 3 (GPLv3), since eSpeak-NG is GPLv3.
 
@@ -44,7 +52,7 @@ This project uses a dual-license model. The core source code is MIT-licensed, bu
 - **DSP engine** (`src/`) — the formant synthesizer, speech wave generator, and signal processing
 - **Frontend** (`src/frontend/`) — IPA normalization, phoneme engine, pitch models, frame emission
 - **Language packs** (`packs/`) — YAML phoneme definitions, language rules, and dictionaries
-- **NVDA driver** (`addon/synthDrivers/`) — Python driver for NVDA screen reader
+- **NVDA driver** (`nvdaAddon/synthDrivers/`) — Python driver for NVDA screen reader
 - **Phoneme editor** (`tools/tgsbPhonemeEditorWin32/`) — Win32 pack editing and preview tool
 - **tgsbRender** (`tools/tgsbRender.cpp`) — command-line IPA-to-PCM renderer. The `--espeak` flag optionally loads the system's libespeak-ng.so via dlopen at runtime, but the base tool (IPA from stdin) is phonemizer-agnostic and fully MIT.
 - **Supporting tools and scripts**

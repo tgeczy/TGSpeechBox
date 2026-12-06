@@ -2,7 +2,8 @@
 # This file is a part of the TGSpeechBox project.
 # URL: https://bitbucket.org/nvaccess/speechplayer
 # Copyright 2014 NV Access Limited.
-# GNU GPL v2
+# Copyright 2025-2026 Tamas Geczy.
+# Licensed under the MIT License. See LICENSE for details.
 #
 # Modernization patch:
 # - Explicit ctypes prototypes for all exported DLL functions.
