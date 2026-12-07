@@ -43,6 +43,33 @@ class Said:
                 return "STOP"
         return ""
 
+    def f0_median(self) -> float:
+        """The voice's pitch in Hz, the median over its voiced 40 ms windows
+        (autocorrelation, 60 to 400 Hz); 0 when nothing is voiced.  Tells
+        voices apart, which the length of a message does not: a voice
+        changes the pitch and the formants, not the timing."""
+        import array
+        a = array.array("h")
+        a.frombytes(self.pcm[: len(self.pcm) // 2 * 2])
+        rate = self.sample_rate or 22050
+        win, hop = rate * 40 // 1000, rate // 100
+        lo, hi = rate // 400, rate // 60
+        found = []
+        for start in range(0, len(a) - win - hi, hop):
+            x = a[start:start + win + hi]
+            energy = sum(v * v for v in x[:win])
+            if energy / win < 300.0 * 300.0:
+                continue
+            best_lag, best = 0, 0.0
+            for lag in range(lo, hi + 1):
+                num = sum(x[i] * x[i + lag] for i in range(0, win, 2))
+                if num > best:
+                    best, best_lag = num, lag
+            if best_lag and best > 0.5 * energy / 2:
+                found.append(rate / best_lag)
+        found.sort()
+        return found[len(found) // 2] if found else 0.0
+
     def loud(self, threshold: int = 500) -> bool:
         """True when there is more than silence in it."""
         import array
@@ -121,6 +148,19 @@ class SdModule:
             self._send("%s=%s" % (key, value))
         self._send(".")
         assert self._line().startswith("203")
+
+    def list_voices(self):
+        """LIST VOICES: [(name, language, variant)], as the server reads them."""
+        self._send("LIST VOICES")
+        voices = []
+        while True:
+            line = self._line()
+            if line.startswith("249") or not line:
+                break
+            if line.startswith("200-"):
+                parts = line[4:].split("\t")
+                voices.append(tuple((parts + ["", ""])[:3]))
+        return voices
 
     def message(self, command: str, text: str) -> Said:
         """SPEAK, CHAR or KEY with `text`, read to the end of its audio."""

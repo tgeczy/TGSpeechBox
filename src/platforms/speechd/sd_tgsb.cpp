@@ -37,6 +37,7 @@
 #include "voicingToneCompose.h"
 #include "nvspFrontend.h"
 #include "sd_ssml.h"
+#include "sd_voice_names.h"
 
 // ============================================================================
 // eSpeak-NG runtime loading (same as tgsbRender.cpp)
@@ -624,7 +625,7 @@ int main(int argc, char** argv) {
         // Basic settings
         if (!strcmp(key, "TGSBPackDir")) packDir = val;
         else if (!strcmp(key, "TGSBSampleRate")) sampleRate = atoi(val);
-        else if (!strcmp(key, "TGSBDefaultVoice")) voiceName = val;
+        else if (!strcmp(key, "TGSBDefaultVoice")) voiceName = tgsb_sd::sdVoiceBaseName(val);
         else if (!strcmp(key, "TGSBDefaultLanguage")) language = val;
         else if (!strcmp(key, "TGSBPitchMode")) pitchMode = val;
         else if (!strcmp(key, "TGSBInflection")) inflection = atof(val);
@@ -933,11 +934,12 @@ int main(int argc, char** argv) {
               val == "female1" || val == "female2" || val == "female3" ||
               val == "child_male" || val == "child_female" || val == "NULL")
             return;
-          voiceName = val;
-          // Strip " (profile)" suffix if present (from LIST VOICES output)
-          std::string cleanName = val;
-          auto paren = cleanName.find(" (profile)");
-          if (paren != std::string::npos) cleanName = cleanName.substr(0, paren);
+          // A listed name ("Benjamin [es-MX]", "Beth (profile) [hu]") or a
+          // plain one saved before #229 ("Benjamin"): the voice it means.
+          // Its language part chooses nothing: the client sets the language
+          // itself (sd_voice_names.h).
+          std::string cleanName = tgsb_sd::sdVoiceBaseName(val);
+          voiceName = cleanName;
 
           activeVoice = findBuiltinVoice(cleanName.c_str());
           // Built-in voices are frame multipliers, not YAML profiles
@@ -1017,8 +1019,9 @@ int main(int argc, char** argv) {
         filtered.push_back(lang);
       }
 
-      // Sort with en-us first — Orca picks the language from the first voice
-      // entry when switching voices, so the default must be sensible.
+      // en-us first, then by tag.  Every name below carries its language, so
+      // the order no longer decides which language a voice is found in
+      // (#229); en-us first keeps the list as it was for anyone reading it.
       std::sort(filtered.begin(), filtered.end(), [](const std::string& a, const std::string& b) {
         if (a == "en-us") return true;
         if (b == "en-us") return false;
@@ -1026,19 +1029,17 @@ int main(int argc, char** argv) {
       });
 
       for (const auto& lang : filtered) {
-        // Uppercase dialect portion to match Orca's locale format.
-        // Orca prepends a default voice with locale-derived "en-US" — if we
-        // output "en-us", Orca shows two separate language entries.
-        std::string displayLang = lang;
-        auto dash = displayLang.find('-');
-        if (dash != std::string::npos) {
-          for (size_t i = dash + 1; i < displayLang.size(); i++)
-            displayLang[i] = (char)toupper((unsigned char)displayLang[i]);
-        }
-        // Built-in voices (frame multipliers, not YAML profiles)
+        // The region in capitals, as Orca writes its locales: Orca adds a
+        // default voice in "en-US" of its own, and "en-us" would be a second
+        // language beside it.
+        const std::string displayLang = tgsb_sd::sdListedLanguage(lang);
+        // Built-in voices (frame multipliers, not YAML profiles), each name
+        // with its language: the same name in every language made Orca find
+        // the U.S. English one and switch the language back (#229).
         for (int i = 0; i < kNumVoices; i++) {
           fprintf(stdout, "200-%s\t%s\tMALE%d\n",
-                  kBuiltinVoices[i].name, displayLang.c_str(), (i % 3) + 1);
+                  tgsb_sd::sdListedVoiceName(kBuiltinVoices[i].name, displayLang).c_str(),
+                  displayLang.c_str(), (i % 3) + 1);
         }
         // YAML voice profiles (Beth, Bobby, user-defined)
         const char* profileNames = nvspFrontend_getVoiceProfileNames(fe);
@@ -1048,8 +1049,9 @@ int main(int argc, char** argv) {
             const char* nl2 = strchr(p2, '\n');
             std::string name(p2, nl2 ? nl2 : p2 + strlen(p2));
             if (!name.empty()) {
-              fprintf(stdout, "200-%s (profile)\t%s\tMALE1\n",
-                      name.c_str(), displayLang.c_str());
+              fprintf(stdout, "200-%s\t%s\tMALE1\n",
+                      tgsb_sd::sdListedVoiceName(name + " (profile)", displayLang).c_str(),
+                      displayLang.c_str());
             }
             if (!nl2) break;
             p2 = nl2 + 1;

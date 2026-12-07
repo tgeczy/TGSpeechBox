@@ -98,7 +98,7 @@ SD_TGSB_BIN = $(BUILDDIR)/sd_tgsb
 
 # sd_tgsb sources, and the header-only parts it is built from
 SD_TGSB_SRCS = src/platforms/speechd/sd_tgsb.cpp
-SD_TGSB_HDRS = src/platforms/speechd/sd_ssml.h
+SD_TGSB_HDRS = src/platforms/speechd/sd_ssml.h src/platforms/speechd/sd_voice_names.h
 
 # Targets
 .PHONY: all clean dirs
