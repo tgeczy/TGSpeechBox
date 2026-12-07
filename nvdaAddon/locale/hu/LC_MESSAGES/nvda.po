@@ -3113,23 +3113,23 @@ msgstr ""
 
 #: synthDrivers/tgSpeechBox/__init__.py:131
 msgid "Chorus depth (vocal fold asymmetry)"
-msgstr ""
+msgstr "Kórusmélység (hangszalag-aszimmetria)"
 
 #: synthDrivers/tgSpeechBox/__init__.py:132
 msgid "Chorus variation (requires depth)"
-msgstr ""
+msgstr "Kórusváltozatosság (kórusmélység kell hozzá)"
 
 #: synthDrivers/tgSpeechBox/__init__.py:133
 msgid "Head size (pharynx length)"
-msgstr ""
+msgstr "Fejméret (garathossz)"
 
 #: synthDrivers/tgSpeechBox/constants.py:68
 msgid "16000 Hz"
-msgstr ""
+msgstr "16000 Hz"
 
 #: synthDrivers/tgSpeechBox/constants.py:69
 msgid "22050 Hz (default)"
-msgstr ""
+msgstr "22050 Hz (alapértelmezett)"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1353
 msgid ""
@@ -3158,37 +3158,37 @@ msgstr ""
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1462
 msgid "Cannot determine pack directory."
-msgstr ""
+msgstr "Nem állapítható meg a csomagok könyvtára."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1463
 msgid "Export Error"
-msgstr ""
+msgstr "Exportálási hiba"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1475
 msgid "phonemes.yaml not found in pack directory."
-msgstr ""
+msgstr "A phonemes.yaml nem található a csomagok könyvtárában."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1485
 msgid "Save Voice Profile Sliders to YAML As"
-msgstr ""
+msgstr "Hangprofil-csúszkák mentése YAML-fájlba másként"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1496
 msgid ""
 "Saved to:\n"
 "{}"
-msgstr ""
+msgstr "Mentve ide:\n{}"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1503
 msgid "Failed to export: {}"
-msgstr ""
+msgstr "Az exportálás nem sikerült: {}"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1529
 msgid "Import Error"
-msgstr ""
+msgstr "Importálási hiba"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1542
 msgid "Import Voice Profile Sliders"
-msgstr ""
+msgstr "Hangprofil-csúszkák importálása"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1551
 msgid ""
@@ -3197,47 +3197,47 @@ msgid ""
 "\n"
 "Your current voice profile settings will be overwritten.\n"
 "The voice will reload automatically."
-msgstr ""
+msgstr "Lecseréli a jelenlegi phonemes.yaml fájlt erre:\n{}\n\nA jelenlegi hangprofil-beállítások felülíródnak.\nA hang automatikusan újratöltődik."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1554
 msgid "Confirm Import"
-msgstr ""
+msgstr "Importálás megerősítése"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1562
 msgid "Imported successfully. Reloading voice..."
-msgstr ""
+msgstr "Sikeres importálás. A hang újratöltése..."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1563
 msgid "Import Complete"
-msgstr ""
+msgstr "Importálás kész"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1580
 msgid "Failed to import: {}"
-msgstr ""
+msgstr "Az importálás nem sikerült: {}"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1612
 msgid ""
 "No user dictionary found at:\n"
 "{}"
-msgstr ""
+msgstr "Nem található felhasználói szótár itt:\n{}"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1622
 msgid "Export User Dictionary"
-msgstr ""
+msgstr "Felhasználói szótár exportálása"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1632
 msgid ""
 "User dictionary exported to:\n"
 "{}"
-msgstr ""
+msgstr "A felhasználói szótár exportálva ide:\n{}"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1633
 msgid "Export Complete"
-msgstr ""
+msgstr "Exportálás kész"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1657
 msgid "Import User Dictionary"
-msgstr ""
+msgstr "Felhasználói szótár importálása"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1677
 msgid ""
@@ -3246,11 +3246,11 @@ msgid ""
 "Expected 5 tab-separated columns (from_text, to_text, from_ipa, to_ipa, category) but the first data row has {} column(s).\n"
 "\n"
 "Make sure you are importing a user dictionary TSV, not a stress or compound dictionary."
-msgstr ""
+msgstr "Ez a fájl nem tűnik felhasználói kiejtési szótárnak.\n\n5 tabulátorral elválasztott oszlop várható (from_text, to_text, from_ipa, to_ipa, category), de az első adatsorban {} oszlop van.\n\nGyőződjön meg róla, hogy felhasználói szótár TSV-fájlt importál, nem hangsúly- vagy összetételi szótárat."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1692
 msgid "Failed to read file: {}"
-msgstr ""
+msgstr "A fájl nem olvasható: {}"
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1702
 msgid ""
@@ -3259,225 +3259,225 @@ msgid ""
 "\n"
 "Existing user entries will be overwritten.\n"
 "The dictionary will reload automatically."
-msgstr ""
+msgstr "Lecseréli a jelenlegi felhasználói szótárat erre:\n{}\n\nA meglévő felhasználói bejegyzések felülíródnak.\nA szótár automatikusan újratöltődik."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1714
 msgid "Imported successfully. Reloading..."
-msgstr ""
+msgstr "Sikeres importálás. Újratöltés..."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:255
 msgid "Save Voice Profile Sliders to YAML As..."
-msgstr ""
+msgstr "Hangprofil-csúszkák mentése YAML-fájlba másként..."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:261
 msgid "Import Voice Profile Sliders..."
-msgstr ""
+msgstr "Hangprofil-csúszkák importálása..."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:267
 msgid "Export User Dictionary..."
-msgstr ""
+msgstr "Felhasználói szótár exportálása..."
 
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:272
 msgid "Import User Dictionary..."
-msgstr ""
+msgstr "Felhasználói szótár importálása..."
 
 #: synthDrivers/tgSpeechBox/lang_pack_settings.py:68
 msgid "Arató (BraiLab)"
-msgstr ""
+msgstr "Arató (BraiLab)"
 
 #. Settings migration notice (shown once, after moving from NV Speech Player)
 #: synthDrivers/tgSpeechBox/migrate_config.py:166
 msgid ""
 "TGSpeechBox has migrated your settings from the old NV Speech Player configuration.\n\nAll your voice, pitch, rate, and language settings have been preserved.\n\nIf you still have the old NV Speech Player add-on installed, you can safely remove it from:\nNVDA menu > Tools > Manage add-ons\n\nThe original NV Access version (UK English only) is still available at:\nhttps://github.com/nvaccess/nvSpeechPlayer"
-msgstr ""
+msgstr "A TGSpeechBox átvette a beállításait a régi NV Speech Player konfigurációjából.\n\nA hang, a hangmagasság, a tempó és a nyelv minden beállítása megmaradt.\n\nHa a régi NV Speech Player bővítmény még telepítve van, nyugodtan eltávolíthatja itt:\nNVDA menü > Eszközök > Bővítménykezelő\n\nAz eredeti NV Access-féle változat (csak brit angol) továbbra is elérhető itt:\nhttps://github.com/nvaccess/nvSpeechPlayer"
 
 #. Settings migration notice dialog title
 #: synthDrivers/tgSpeechBox/migrate_config.py:176
 msgid "TGSpeechBox — Settings Migrated"
-msgstr ""
+msgstr "TGSpeechBox – beállítások átvéve"
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1324
 msgid ""
 "The voice that is playing could not be read, so nothing was saved."
-msgstr ""
+msgstr "Az éppen szóló hang nem olvasható be, ezért semmi sem lett mentve."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1341
 msgid ""
 "No voice slider is away from its neutral position, so profile '{}' already holds the voice you hear. Nothing was saved."
-msgstr ""
+msgstr "Egyik hangcsúszka sincs elmozdítva az alaphelyzetéből, így a(z) „{}” profil már most is azt a hangot tartalmazza, amit hall. Semmi sem lett mentve."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1362
 msgid ""
 "These values of the built-in voice have no place in a profile's class scales and are not carried over: {}. Use the phoneme editor to adjust the profile."
-msgstr ""
+msgstr "A beépített hang alábbi értékeinek nincs helye a profil osztályszorzói között, ezért nem kerülnek át: {}. A profilt a fonémaszerkesztőben igazíthatja."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1369
 msgid "Save the voice you hear now into profile '{}'?"
-msgstr ""
+msgstr "Menti az éppen hallott hangot a(z) „{}” profilba?"
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1371
 msgid ""
 "A profile named '{}' already exists. Replace its voice source with the built-in voice of that name, as you hear it now? Its class scales and phoneme overrides stay."
-msgstr ""
+msgstr "Már van „{}” nevű profil. Lecseréli a hangforrását az ugyanilyen nevű beépített hangra, úgy, ahogy most hallja? Az osztályszorzói és a fonéma-felülírásai megmaradnak."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1376
 msgid ""
 "Make a voice profile named '{}' from the built-in voice of that name, as you hear it now?"
-msgstr ""
+msgstr "Készít „{}” nevű hangprofilt az ugyanilyen nevű beépített hangból, úgy, ahogy most hallja?"
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1379
 msgid ""
 "Voice source values to write:\n{}"
-msgstr ""
+msgstr "A beírandó hangforrás-értékek:\n{}"
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1383
 msgid ""
 "The voice sliders you moved will go back to their neutral positions, because the profile will hold their effect."
-msgstr ""
+msgstr "Az elmozdított hangcsúszkák visszakerülnek alaphelyzetbe, mert a hatásukat a profil fogja tartalmazni."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1388
 msgid ""
 "The built-in voice's own shape goes into the profile's class scales."
-msgstr ""
+msgstr "A beépített hang saját jellege a profil osztályszorzóiba kerül."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1391
 msgid ""
 "Voice quality sliders (creakiness, breathiness, jitter, shimmer, sharpness) are listener settings and are not saved."
-msgstr ""
+msgstr "A hangminőség-csúszkák (recsegés, leheletes hang, jitter, shimmer, élesség) a hallgató saját beállításai, ezért nem kerülnek mentésre."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1395
 msgid "This will update packs/phonemes.yaml."
-msgstr ""
+msgstr "Ez módosítja a packs/phonemes.yaml fájlt."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1464
 msgid ""
 "Saved the voice you hear into profile '{}'.\n\nThe voice sliders you had moved are back at their neutral positions: the profile holds their effect now, so the voice sounds the same."
-msgstr ""
+msgstr "Az éppen hallott hang a(z) „{}” profilba mentve.\n\nA hangcsúszkák, amelyeket elmozdított, visszakerültek alaphelyzetbe: a hatásukat most a profil tartalmazza, így a hang ugyanúgy szól."
 
 #. Save Voice Profile Sliders to YAML: saving the voice that is heard (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:1470
 msgid ""
 "Saved profile '{}'. It is in the voice list as \"{}\"; the built-in voice and its sliders are unchanged."
-msgstr ""
+msgstr "A(z) „{}” profil mentve. A hanglistában „{}” néven található; a beépített hang és a csúszkái nem változtak."
 
 #. Check for Add-on Updates: the update channel and the check of GitHub's releases (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:889
 msgid "Update channel:"
-msgstr ""
+msgstr "Frissítési csatorna:"
 
 #. Check for Add-on Updates: the update channel and the check of GitHub's releases (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:892
 msgid "Stable"
-msgstr ""
+msgstr "Stabil"
 
 #. Check for Add-on Updates: the update channel and the check of GitHub's releases (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:892
 msgid "Prerelease"
-msgstr ""
+msgstr "Előzetes kiadás"
 
 #. Check for Add-on Updates: the update channel and the check of GitHub's releases (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:931
 msgid "Checking for updates..."
-msgstr ""
+msgstr "Frissítés ellenőrzése..."
 
 #. Check for Add-on Updates: the update channel and the check of GitHub's releases (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:948
 msgid "The installed add-on's version could not be read."
-msgstr ""
+msgstr "A telepített bővítmény verziója nem olvasható."
 
 #. Check for Add-on Updates: the update channel and the check of GitHub's releases (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:952
 msgid ""
 "Could not check for updates:\n{}\n\nWould you like to open the releases page in your browser instead?"
-msgstr ""
+msgstr "A frissítés ellenőrzése nem sikerült:\n{}\n\nMegnyitja inkább a kiadások oldalát a böngészőben?"
 
 #. Check for Add-on Updates: the update channel and the check of GitHub's releases (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py:992
 msgid "Downloading the update..."
-msgstr ""
+msgstr "Frissítés letöltése..."
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid "The profile's voicingTone line cannot be read: {}"
-msgstr ""
+msgstr "A profil voicingTone sora nem olvasható: {}"
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid ""
 "The profile's voicingTone cannot be edited as it is written: {}"
-msgstr ""
+msgstr "A profil voicingTone részét nem lehet szerkeszteni úgy, ahogy le van írva: {}"
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid ""
 "The voiceProfiles section is not written as a block. Edit it in the phoneme editor."
-msgstr ""
+msgstr "A voiceProfiles szakasz nem blokkként van írva. Szerkessze a fonémaszerkesztőben."
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid ""
 "Profile '{}' is written on one line. Edit it in the phoneme editor."
-msgstr ""
+msgstr "A(z) „{}” profil egy sorba van írva. Szerkessze a fonémaszerkesztőben."
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid "A profile cannot be named '{}'."
-msgstr ""
+msgstr "Egy profil neve nem lehet „{}”."
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid ""
 "{} is a whisper voice, and this button cannot put a whisper into a profile. The saved profile will not sound like {}: it will be quieter and partly voiced. To make a whisper profile, use the phoneme editor."
-msgstr ""
+msgstr "{} suttogó hang, és ez a gomb nem tud suttogást profilba tenni. A mentett profil nem úgy fog szólni, mint {}: halkabb lesz, és részben zöngés. Suttogó profilt a fonémaszerkesztőben készíthet."
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid "Make a voice profile named '{}' from it all the same?"
-msgstr ""
+msgstr "Így is készít belőle „{}” nevű hangprofilt?"
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid ""
 "TGSpeechBox could not load phonemes.yaml after the save, and the file could not be put back as it was: {}"
-msgstr ""
+msgstr "A TGSpeechBox a mentés után nem tudta betölteni a phonemes.yaml fájlt, és a fájlt nem sikerült visszaállítani a korábbi állapotára: {}"
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid ""
 "TGSpeechBox could not load phonemes.yaml after the save, so the save was undone: the file is as it was before, and nothing was saved."
-msgstr ""
+msgstr "A TGSpeechBox a mentés után nem tudta betölteni a phonemes.yaml fájlt, ezért a mentés vissza lett vonva: a fájl olyan, mint előtte, és semmi sem lett mentve."
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid "The voice sliders you moved are where you left them."
-msgstr ""
+msgstr "Az elmozdított hangcsúszkák ott vannak, ahol hagyta őket."
 
 #. Save Voice Profile Sliders to YAML: a save that cannot be loaded, a whisper voice, why a save is refused (#195)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid "Save Undone"
-msgstr ""
+msgstr "Mentés visszavonva"
 
 #. Check for Add-on Updates: why a check failed, and a check that finds nothing to offer (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid "Updates are not checked while NVDA is on a secure screen."
-msgstr ""
+msgstr "Amíg az NVDA biztonsági képernyőn fut, nem keres frissítést."
 
 #. Check for Add-on Updates: why a check failed, and a check that finds nothing to offer (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
 msgid "The list of releases could not be read from GitHub."
-msgstr ""
+msgstr "A kiadások listája nem olvasható be a GitHubról."
 
 #. Check for Add-on Updates: why a check failed, and a check that finds nothing to offer (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
@@ -3485,7 +3485,7 @@ msgid ""
 "No newer add-on is available on the Prerelease update channel.\n"
 "\n"
 "Installed version: {}"
-msgstr ""
+msgstr "Az Előzetes kiadás frissítési csatornán nincs újabb bővítmény.\n\nTelepített verzió: {}"
 
 #. Check for Add-on Updates: why a check failed, and a check that finds nothing to offer (#103)
 #: synthDrivers/tgSpeechBox/langPackSettingsPanel.py
@@ -3493,7 +3493,7 @@ msgid ""
 "No newer add-on is available on the Stable update channel.\n"
 "\n"
 "Installed version: {}"
-msgstr ""
+msgstr "A Stabil frissítési csatornán nincs újabb bővítmény.\n\nTelepített verzió: {}"
 
 #. The voice panel's slider, and the same setting in the settings panel's list: it works in every pitch mode (#177)
 #: synthDrivers/tgSpeechBox/__init__.py synthDrivers/tgSpeechBox/langPackSettingsPanel.py
