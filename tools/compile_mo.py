@@ -20,13 +20,23 @@ def _unescape(s):
     return s
 
 def parse_po(path):
+    """(msgid, msgstr) of every entry that has a translation, plus the header.
+
+    Like GNU msgfmt, an entry with an empty msgstr or marked fuzzy is left
+    out.  Written into the .mo, an empty translation is handed back by
+    gettext as the text to show, and NVDA showed those labels as nothing
+    (tests/test_compile_mo.py)."""
     with open(path, 'r', encoding='utf-8') as f:
-        content = f.read()
+        content = f.read().replace('\r\n', '\n')
     pairs = []
     for block in re.split(r'\n\n+', content):
         mid_parts, mstr_parts, cur = [], [], None
+        fuzzy = False
         for line in block.strip().split('\n'):
             line = line.strip()
+            if line.startswith('#,') and 'fuzzy' in line:
+                fuzzy = True
+                continue
             if line.startswith('#'):
                 continue
             if line.startswith('msgid '):
@@ -42,7 +52,10 @@ def parse_po(path):
             elif line.startswith('"') and line.endswith('"'):
                 (mid_parts if cur == 'id' else mstr_parts).append(line[1:-1])
         if mid_parts or mstr_parts:
-            pairs.append((_unescape(''.join(mid_parts)), _unescape(''.join(mstr_parts))))
+            msgid, msgstr = _unescape(''.join(mid_parts)), _unescape(''.join(mstr_parts))
+            if msgid and (fuzzy or not msgstr):
+                continue  # not translated: gettext falls back to the English
+            pairs.append((msgid, msgstr))
     return pairs
 
 def compile_mo(po_path, mo_path):
