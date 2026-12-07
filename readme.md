@@ -1,6 +1,6 @@
 # TGSpeechBox
 
-A formant speech synthesis engine with LF glottal modeling, coarticulation, and 26+ languages, written in C++.
+A formant speech synthesis engine with LF glottal modeling, coarticulation, and 26 languages and regional varieties, written in C++.
 
 Author: Tamas Geczy. Originally forked from NV Speech Player by NV Access Limited.
 
@@ -22,7 +22,11 @@ TGSpeechBox is **not affiliated with, endorsed by, or supported by NV Access**.
 This project includes an NVDA add-on and necessarily refers to NVDA for compatibility and documentation. NVDA and related names/marks belong to their respective owners. This project does not claim any official relationship.
 
 ### Note on eSpeak-ng
-The eSpeak-ng project also contains a separate copy of the original SpeechPlayer code as an alternative Klatt-style implementation. TGSpeechBox is independent of that copy.
+TGSpeechBox uses eSpeak NG only to turn text into IPA, on the hosts that use it (see "What's GPLv3" below). eSpeak NG's voice is not used: every sound you hear is made by TGSpeechBox's own engine.
+
+The two make sound differently. eSpeak NG's own voice, the one you hear when you use eSpeak NG, builds each sound by adding up the harmonics of the voice as sine waves (`src/libespeak-ng/wavegen.c` in eSpeak NG). TGSpeechBox is a Klatt-style synthesizer: a glottal source is shaped by resonators, one for each formant, as in Klatt (1980).
+
+eSpeak NG also has optional Klatt voices of its own (the `klatt` to `klatt6` variants), and a separate copy of the original SpeechPlayer code as another Klatt-style option. TGSpeechBox is independent of both.
 
 ## Overview
 TGSpeechBox is a free and open-source speech synthesizer that can be used by NVDA, or Speech dispatcher on Linux. It generates speech using formant synthesis with an LF-inspired glottal model, Fujisaki pitch contours, and coarticulation — making it somewhat similar in character to speech synthesizers such as Dectalk and Eloquence, while adding modern voice quality controls.
@@ -34,6 +38,36 @@ Historically, the original NV Speech Player relied on Python (`ipa.py`) to:
 - and feed frames into the C++ DSP engine.
 
 This repo has now transitioned to a new **frontend + YAML packs** model that replaces the Python IPA pipeline for runtime use.
+
+## Languages
+Each has its own pack in `packs/lang/`. Where a language has regional packs, those are what you choose, and they share a base pack (`en`, `es`, `pt`).
+
+- `bg` Bulgarian
+- `cs` Czech
+- `da` Danish
+- `de` German
+- `en-au` English (Australia)
+- `en-ca` English (Canada)
+- `en-gb` English (United Kingdom)
+- `en-us` English (United States)
+- `es-es` Spanish (Spain)
+- `es-mx` Spanish (Mexico)
+- `fi` Finnish
+- `fr` French
+- `hr` Croatian
+- `hu` Hungarian
+- `it` Italian
+- `nl` Dutch
+- `pl` Polish
+- `pt-br` Portuguese (Brazil)
+- `pt-pt` Portuguese (Portugal)
+- `ro` Romanian
+- `ru` Russian
+- `sk` Slovak
+- `sv` Swedish
+- `tr` Turkish
+- `uk` Ukrainian
+- `zh` Mandarin Chinese (early: tones only, no Chinese-specific rules yet)
 
 ## License and copyright
 TGSpeechBox is Copyright (c) 2014 NV Access Limited, Copyright (c) 2025-2026 Tamas Geczy.
