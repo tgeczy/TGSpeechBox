@@ -1,0 +1,9 @@
+# TGSpeechBox es pronunciation dictionary (es-es, es-mx and any Spanish pack without its own)
+# Format: from_text	to_text	from_ipa	to_ipa	category
+#
+# ETI: Eloquent Technology, Inc., the maker of Eloquence, said with the
+# letters' English names.  eSpeak NG's own Spanish dictionary reads it so
+# (dictsource/es_list: "ETI itj'aI $capital"), and TGSpeechBox read it so up
+# to 3.01; the all-caps rule of #146 then lowercased it to "eti" (#231).
+# Written as Spanish spelling so any phonemizer reads it alike.
+ETI	itiái			proper

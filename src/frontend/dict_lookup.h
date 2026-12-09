@@ -44,6 +44,12 @@ std::string dictReplaceInText(const std::string& text, const PronDict& dict,
 std::vector<size_t> dictWordHyphens(const std::string& text, const PronDict& dict,
     const std::vector<std::string>& suffixes = {});
 
+// Whether dictReplaceInText has an entry for this word (no punctuation
+// around it), found as the lookup finds it: in its exact spelling, else
+// lowercased.  The text rewrites that run before the dictionary leave such
+// a word alone, so the entry still finds it (#231).
+bool dictHasEntry(const std::string& word, const PronDict& dict);
+
 // The key dictReplaceInText records a word's IPA override under: the word
 // without the punctuation at its edges, lowercased in any alphabet.  Empty
 // for a token that is only punctuation.

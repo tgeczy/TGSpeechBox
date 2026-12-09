@@ -5,6 +5,7 @@ Licensed under the MIT License. See LICENSE for details.
 */
 
 #include "text_prepare.h"
+#include "dict_lookup.h"
 #include "utf8.h"
 
 #include <algorithm>
@@ -728,22 +729,41 @@ bool isRomanNumeral(const std::u32string& w) {
   return true;
 }
 
+// The word around position i: [start, end) over letters.
+void wordAround(const std::u32string& u, size_t i, size_t& start, size_t& end) {
+  start = i;
+  while (start > 0 && isLetterCodepoint(u[start - 1])) --start;
+  end = i;
+  while (end < u.size() && isLetterCodepoint(u[end])) ++end;
+}
+
+// A word the pronunciation dictionary has is the dictionary's: a rewrite
+// before it would hide the word from its entry (#231).
+bool inDictionary(const PronDict* dict, const std::u32string& word) {
+  return dict && dictHasEntry(u32ToUtf8(word), *dict);
+}
+
 }  // namespace
 
-std::string twBeforeVowelAsTu(const std::string& text) {
+std::string twBeforeVowelAsTu(const std::string& text, const PronDict* dict) {
   std::u32string u = utf8ToU32(text);
   bool changed = false;
   for (size_t i = 0; i + 2 < u.size(); ++i) {
     const char32_t t = u[i], w = u[i + 1], v = u[i + 2];
-    if ((t == U't' || t == U'T') && (w == U'w' || w == U'W') && isSpanishVowel(foldCodepointLower(v))) {
-      u[i + 1] = (w == U'W') ? U'U' : U'u';
-      changed = true;
-    }
+    if (!((t == U't' || t == U'T') && (w == U'w' || w == U'W') && isSpanishVowel(foldCodepointLower(v)))) continue;
+    // Only where "tw" starts a word: eSpeak NG spells it there ("Twain" ->
+    // "T wain") and reads it inside a word ("software", "network").
+    if (i > 0 && isLetterCodepoint(u[i - 1])) continue;
+    size_t start = 0, end = 0;
+    wordAround(u, i, start, end);
+    if (inDictionary(dict, u.substr(start, end - start))) continue;
+    u[i + 1] = (w == U'W') ? U'U' : U'u';
+    changed = true;
   }
   return changed ? u32ToUtf8(u) : text;
 }
 
-std::string pronounceableCapsAsWords(const std::string& text) {
+std::string pronounceableCapsAsWords(const std::string& text, const PronDict* dict) {
   std::u32string u = utf8ToU32(text);
   bool changed = false;
   size_t i = 0;
@@ -759,7 +779,7 @@ std::string pronounceableCapsAsWords(const std::string& text) {
     size_t capsStart = end;
     while (capsStart > i && isUpperCodepoint(u[capsStart - 1])) --capsStart;
     const size_t capsLen = end - capsStart;
-    if (capsLen >= 2) {
+    if (capsLen >= 2 && !inDictionary(dict, u.substr(i, end - i))) {
       const std::u32string caps = u.substr(capsStart, capsLen);
       std::u32string lower;
       for (char32_t c : caps) lower.push_back(foldCodepointLower(c));

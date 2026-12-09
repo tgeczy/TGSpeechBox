@@ -158,6 +158,20 @@ std::string dictWordKey(const std::string& token) {
 // its exact case or lowercased, or a stem with one of the suffixes.  Not an
 // entry that gives IPA: the word's IPA is swapped in later, word for word,
 // and a hyphenated word does not always come back from the phonemizer as one.
+// The entry the lookup finds for a word: under its exact spelling, else
+// lowercased.  Masked entries are not found.
+static const DictEntry* findEntry(const PronDict& dict, const std::string& exact,
+                                  const std::string& lower) {
+  auto it = dict.entries.find(exact);
+  if (it == dict.entries.end() || it->second.masked) it = dict.entries.find(lower);
+  return (it == dict.entries.end() || it->second.masked) ? nullptr : &it->second;
+}
+
+bool dictHasEntry(const std::string& word, const PronDict& dict) {
+  if (word.empty() || dict.entries.empty()) return false;
+  return findEntry(dict, stripVariationSelectors(word), lowerUtf8(word)) != nullptr;
+}
+
 static bool dictHasWord(const std::string& token, const PronDict& dict,
                         const std::vector<std::string>& suffixes) {
   size_t lo = 0;
@@ -167,9 +181,7 @@ static bool dictHasWord(const std::string& token, const PronDict& dict,
   const std::string core(token, lo, hi - lo);
   const std::string lowerKey = lowerUtf8(core);
   auto find = [&](const std::string& exact, const std::string& lower) {
-    auto it = dict.entries.find(exact);
-    if (it == dict.entries.end() || it->second.masked) it = dict.entries.find(lower);
-    return (it == dict.entries.end() || it->second.masked) ? nullptr : &it->second;
+    return findEntry(dict, exact, lower);
   };
   if (const DictEntry* whole = find(stripVariationSelectors(core), lowerKey)) return whole->toIpa.empty();
   for (const auto& sfx : suffixes) {

@@ -711,3 +711,87 @@ def test_only_the_comma_changes_how_commas_are_read(prepare_with_packs, value):
     prepare = prepare_with_packs(lambda root: _set_in_lang_yaml(root, "hu", f"decimalSeparator: {value}"))
     assert prepare("hu", "1,500 Ft") == "1 500 Ft"
     assert prepare("hu", "3,14") == "3,14"
+
+
+# ---------------------------------------------------------------------------
+# #231: Spanish "software" and "ETI" read as eSpeak NG's dictionary reads them.
+# ---------------------------------------------------------------------------
+# The #146 rewrites ran on words eSpeak NG already says right.  "tw" before a
+# vowel became "tu" anywhere in a word, so "software" went to eSpeak as
+# "softuare" and was read as a Spanish word, "softwáre"; eSpeak spells "tw"
+# only where it starts a word ("Twain" -> "T wain"), and reads it inside one
+# ("software" sˈoftweɾ, "network", "Botswana").  And "ETI", which eSpeak NG's
+# es_list reads itj'aI (the letters' English names, the Eloquence company),
+# was lowercased to "eti".  So "tw" is rewritten only at the start of a word,
+# a word the pronunciation dictionary has is left for the dictionary, and
+# packs/dict/es-dict.tsv gives "ETI" as eSpeak NG's dictionary reads it.
+
+SPANISH = ["es", "es-mx", "es-es"]
+
+
+@pytest.mark.parametrize("lang", SPANISH)
+@pytest.mark.parametrize("text", ["software", "el software libre", "network", "Botswana", "entwined", "Hotwheels",
+                                  "SOFTWARE"])
+def test_tw_inside_a_word_is_left_for_espeak(prepare, lang, text):
+    # "SOFTWARE" too: Spanish syllables can't carry "ftw", so the caps rule
+    # leaves it, and eSpeak NG reads it from its dictionary, sˈoftweɾ.
+    assert prepare(lang, text) == text
+
+
+@pytest.mark.parametrize("lang", SPANISH)
+@pytest.mark.parametrize("text,expected", [
+    ("Twain", "Tuain"), ("Shania Twain", "Shania Tuain"), ("twist", "tuist"),
+    ("( Twain )", "( Tuain )"), ("¿Twain?", "¿Tuain?"), ("la-twa", "la tua"),   # a hyphen splits words (#168)
+])
+def test_tw_at_the_start_of_a_word_is_still_tu(prepare, lang, text, expected):
+    assert prepare(lang, text) == expected
+
+
+@pytest.mark.parametrize("lang", SPANISH)
+@pytest.mark.parametrize("text,expected", [
+    ("ETI", "itiái"), ("la ETI de", "la itiái de"), ("ETI.", "itiái."),
+])
+def test_eti_is_read_as_espeaks_dictionary_reads_it(prepare, lang, text, expected):
+    assert prepare(lang, text) == expected
+
+
+@pytest.mark.parametrize("lang", SPANISH)
+def test_the_caps_rule_still_reads_the_words_of_146(prepare, lang):
+    assert prepare(lang, "el hombre MAS fuerte") == "el hombre mas fuerte"
+    assert prepare(lang, "descargar WinRAR para PC") == "descargar Winrar para PC"
+    assert prepare(lang, "eti") == "eti"   # the lowercase word is not the company
+
+
+@pytest.fixture
+def prepare_with_entry(frontend, pack_dir):
+    """prepare(lang, text) after adding one pronunciation-dictionary entry,
+    the way the editors add one."""
+    handles = []
+
+    def _make(lang, key, to_text):
+        h = frontend.create_handle(pack_dir)
+        handles.append(h)
+        frontend.set_language(h, lang)
+        frontend.set_dict_entry(h, lang, key, '{"toText":"%s"}' % to_text)
+        return lambda text: frontend.prepare_text(h, text)
+    yield _make
+    for h in handles:
+        frontend.destroy_handle(h)
+
+
+@pytest.mark.parametrize("key,to_text,text,expected", [
+    ("WEB", "güeb", "la WEB", "la güeb"),           # the caps rule lowercased it first: "la web"
+    ("Twitter", "tuíter", "en Twitter", "en tuíter"),  # the tw rule made it "Tuitter" first
+    ("twitter", "tuíter", "en Twitter", "en tuíter"),  # a lowercase entry, as the lookup falls back to it
+])
+def test_a_users_dictionary_entry_wins_over_the_rewrites(prepare_with_entry, key, to_text, text, expected):
+    assert prepare_with_entry("es", key, to_text)(text) == expected
+
+
+@pytest.mark.parametrize("lang", ["en-us", "en-gb", "pt-br", "hu", "de"])
+def test_other_languages_get_none_of_the_spanish_rewrites(prepare, lang):
+    # English splits "software" at its compound mark of its own; only the
+    # Spanish rewrites are looked for here.
+    out = prepare(lang, "software ETI network Twain")
+    assert "ETI" in out and "Twain" in out
+    assert not any(w in out for w in ("itiái", "Tuain", "softuare", "netuork"))

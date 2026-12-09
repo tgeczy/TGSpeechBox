@@ -57,3 +57,32 @@ def test_roman_numerals_are_left_alone(harness, text):
 def test_only_where_the_pack_asks(harness):
     harness.driver.language = "en-us"
     assert harness.driver._frontend.prepareText("the WEB and Twain") == "the WEB and Twain"
+
+
+# #231: the rewrites above reached words eSpeak NG already says right.  "tw"
+# was "tu" anywhere in a word, so "software" went to eSpeak as "softuare"
+# and was read "softwáre"; "ETI" was lowercased to "eti".  3.01 read both as
+# eSpeak NG's Spanish dictionary does (dictsource/es_list: "software
+# s'oftwer", "ETI itj'aI").
+
+@pytest.mark.parametrize("lang", ["es", "es-mx"])
+@pytest.mark.parametrize("text,word", [
+    ("software", "sˈoftweɾ"),
+    ("el software libre", "sˈoftweɾ"),
+    ("SOFTWARE", "sˈoftweɾ"),
+    ("network", "netwˈoɾk"),
+    ("ETI", "itjˈa"),
+    ("la ETI de", "itjˈa"),
+])
+def test_words_espeak_reads_are_read_as_it_reads_them(harness, lang, text, word):
+    harness.driver.language = lang
+    ipa = _ipa(harness.driver, text)
+    assert word in ipa, f"{text!r} -> {ipa}"
+    assert "wˈaɾe" not in ipa and "ˈeti" not in ipa, f"{text!r} -> {ipa}"
+
+
+@pytest.mark.parametrize("lang", ["es", "es-mx"])
+def test_twain_is_still_tuain(harness, lang):
+    harness.driver.language = lang
+    ipa = _ipa(harness.driver, "Shania Twain")
+    assert "twˈa" in ipa and "tˈewˈ" not in ipa, ipa

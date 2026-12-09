@@ -1193,16 +1193,18 @@ NVSP_FRONTEND_API char* nvspFrontend_prepareClause(
   if (h->pack.lang.initialYBeforeConsonantAsI) {
     input = initialYBeforeConsonantAsI(input);
   }
-  if (h->pack.lang.twBeforeVowelAsTu) {
-    input = twBeforeVowelAsTu(input);
-  }
-  if (h->pack.lang.pronounceableCapsAsWords) {
-    input = pronounceableCapsAsWords(input);
-  }
-
   // Get disabled dict types for current language (empty set if none disabled).
   const auto& disabled = h->disabledDictTypes.count(h->langTag)
       ? h->disabledDictTypes.at(h->langTag) : std::unordered_set<std::string>{};
+  // The rewrites leave the pronunciation dictionary's words to it (#231).
+  const PronDict* pronDict = disabled.count("pronounce") ? nullptr : &h->pack.pronDict;
+
+  if (h->pack.lang.twBeforeVowelAsTu) {
+    input = twBeforeVowelAsTu(input, pronDict);
+  }
+  if (h->pack.lang.pronounceableCapsAsWords) {
+    input = pronounceableCapsAsWords(input, pronDict);
+  }
   h->ipaOverrides.clear();
   std::string result = prepareTextForEspeak(input, h->pack.compoundMap,
                                              h->pack.pronDict, disabled,
