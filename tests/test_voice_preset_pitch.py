@@ -213,7 +213,6 @@ def nvda_head_sizes():
 
 HEAD_SIZE_FILES = [
     "src/platforms/android/app/src/main/kotlin/com/tgspeechbox/tts/TgsbTtsService.kt",
-    "src/platforms/android/app/src/main/kotlin/com/tgspeechbox/tts/TgsbViewModel.kt",
     "src/platforms/ios/au-extension/TGSBAudioUnit.swift",
     "src/platforms/ios/host-app/EngineSettingsView.swift",
     "src/platforms/ios/host-app/TgsbEngine.swift",
@@ -230,6 +229,17 @@ def test_head_size_default_matches_nvda(rel):
         m = re.match(r'(?:if \()?\w+ == "(\w+)"\)? (?:\? )?(\d+)f? (?:else|:) (\d+)f?[,)]', default)
         assert m, f'{rel}: head size default is not per voice: "headSize", {default}'
         assert ({m.group(1): int(m.group(2))}, int(m.group(3))) == (nvda_head_sizes(), 50), default
+
+
+def test_android_app_head_size_default_matches_nvda():
+    """The Android app has its defaults in one place, for loading and for
+    reset: a table, and the voice that differs from it."""
+    text = _read("src/platforms/android/app/src/main/kotlin/com/tgspeechbox/tts/VoiceSettings.kt")
+    own = re.findall(r'key == "headSize" && voiceId == "(\w+)"\) (\d+)f', text)
+    assert {v: int(n) for v, n in own} == nvda_head_sizes()
+    assert re.findall(r'"headSize" to (\d+)f', text) == ["50"]
+    view_model = _read("src/platforms/android/app/src/main/kotlin/com/tgspeechbox/tts/TgsbViewModel.kt")
+    assert 'loadSlider("headSize")' in view_model and "david" not in view_model
 
 
 def test_editor_head_size_default_matches_nvda():

@@ -403,7 +403,7 @@ struct EngineSettingsView: View {
         aspirationTilt = 50;  cascadeBwScale = 50
         noiseGlottalMod = 0;  pitchSyncF1 = 50
         pitchSyncB1 = 50;     voiceTremor = 0
-        headSize = 50
+        headSize = selectedVoice == "david" ? 100 : 50
         chorusDepth = 0;      chorusDetuneHz = 33
 
         creakiness = 0;       breathiness = 0
@@ -436,7 +436,7 @@ struct EngineSettingsView: View {
             d?.set(50.0, forKey: "adv_pitchSyncF1.\(v)")
             d?.set(50.0, forKey: "adv_pitchSyncB1.\(v)")
             d?.set(0.0,  forKey: "adv_voiceTremor.\(v)")
-            d?.set(50.0, forKey: "adv_headSize.\(v)")
+            d?.set(v == "david" ? 100.0 : 50.0, forKey: "adv_headSize.\(v)")
             d?.set(0.0,  forKey: "adv_chorusDepth.\(v)")
             d?.set(33.0, forKey: "adv_chorusDetuneHz.\(v)")
             d?.set(0.0,  forKey: "adv_creakiness.\(v)")

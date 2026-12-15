@@ -377,11 +377,13 @@ class TgsbEngine: ObservableObject {
         tgsb_set_pause_mode(eng, Int32(mode))
     }
 
-    /// Read all adv_* settings from AppGroup UserDefaults and apply.
+    /// Read all adv_* settings from AppGroup UserDefaults and apply: those of
+    /// the voice the Speak tab speaks with, whichever voice is being edited
+    /// in Engine Settings.
     func applyEngineSettings() {
         guard engine != nil else { return }
         let d = UserDefaults(suiteName: kAppGroupId)
-        let voice = d?.string(forKey: "adv_selectedVoice") ?? "adam"
+        let voice = selectedVoice.id
 
         func load(_ key: String, _ dflt: Double) -> Double {
             guard let d = d else { return dflt }
@@ -413,7 +415,10 @@ class TgsbEngine: ObservableObject {
             shimmer: load("shimmer", 0),
             glottalSharpness: load("glottalSharpness", 50))
 
-        let mode = d?.string(forKey: "adv_pitchMode") ?? "espeak_style"
+        // Per-voice with global fallback, as the system voice reads it.
+        let mode = d?.string(forKey: "adv_pitchMode.\(voice)")
+            ?? d?.string(forKey: "adv_pitchMode")
+            ?? "espeak_style"
         setPitchMode(mode)
         setInflectionScale(load("inflectionScale", 58) / 100.0)
         setInflection(load("inflection", 50) / 100.0)
