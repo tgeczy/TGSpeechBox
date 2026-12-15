@@ -38,21 +38,30 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".TgsbSettingsActivity"
-            android:label="TGSpeechBox Settings"
-            android:exported="true" />
-
+        <!-- singleTask: the app reads its settings when it starts, so opening
+             it from Android's settings (EngineSettings below) must bring an
+             open app forward, not start a second copy with its own idea of
+             the settings. -->
         <activity
             android:name=".MainActivity"
             android:label="@string/app_name"
             android:exported="true"
+            android:launchMode="singleTask"
             android:theme="@android:style/Theme.Material.Light.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- What Android's "engine settings" opens (res/xml/tts_engine.xml):
+             the app, which shows its Engine Settings tab when it is opened by
+             this name (MainActivity.kt). -->
+        <activity-alias
+            android:name=".EngineSettings"
+            android:targetActivity=".MainActivity"
+            android:label="@string/app_name"
+            android:exported="true" />
 
     </application>
 </manifest>
