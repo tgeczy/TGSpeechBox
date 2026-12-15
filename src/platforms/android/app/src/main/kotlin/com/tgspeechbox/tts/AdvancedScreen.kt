@@ -14,9 +14,8 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import com.tgspeechbox.tts.compose.AccessibleSlider
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import com.tgspeechbox.tts.compose.DropdownPicker
+import com.tgspeechbox.tts.compose.VoicePicker
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,13 +29,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,13 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,7 +77,14 @@ fun AdvancedScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // ── Voice selector (per-voice settings, matching iOS) ────────
+        // ── The voice in use, the same box as on the Speak tab ───────
+        Column(modifier = Modifier.semantics { isTraversalGroup = true }) {
+            VoicePicker(viewModel)
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // ── Whose settings are shown below (matching iOS) ────────────
         Column(modifier = Modifier.semantics { isTraversalGroup = true }) {
             EditingVoiceDropdown(viewModel)
         }
@@ -446,7 +445,7 @@ fun AdvancedScreen(
     // ── Reset to Defaults confirmation dialog ──────────────────────
     if (showResetDialog) {
         val voiceName = viewModel.voices.getOrNull(
-            viewModel.selectedVoiceIndex.collectAsState().value
+            viewModel.editingVoiceIndex.collectAsState().value
         )?.label ?: "Adam"
         val message = if (resetAll)
             stringResource(R.string.reset_defaults_message_all)
@@ -514,12 +513,6 @@ fun AdvancedScreen(
     }
 }
 
-/**
- * Pitch mode dropdown — 5 options matching iOS/macOS.
- * Uses plain Box + DropdownMenu instead of ExposedDropdownMenuBox
- * to avoid TalkBack traversal order bugs (ExposedDropdownMenuBox
- * creates internal Surface traversal groups that confuse linear nav).
- */
 @Composable
 private fun PitchModeDropdown(viewModel: TgsbViewModel) {
     val pitchModes = listOf(
@@ -530,194 +523,44 @@ private fun PitchModeDropdown(viewModel: TgsbViewModel) {
         "klatt_style"    to stringResource(R.string.pitch_mode_klatt),
         "arato_style"    to stringResource(R.string.pitch_mode_arato),
     )
-
-    val currentMode by viewModel.pitchMode.collectAsState()
-    val currentLabel = pitchModes.firstOrNull { it.first == currentMode }?.second
-        ?: pitchModes[0].second
-    val label = stringResource(R.string.pitch_mode_label)
-
-    var expanded by remember { mutableStateOf(false) }
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            onClick = { expanded = true },
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics {
-                    role = androidx.compose.ui.semantics.Role.DropdownList
-                    contentDescription = "$label: $currentLabel"
-                },
-            shape = MaterialTheme.shapes.small,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clearAndSetSemantics {}
-                    )
-                    Text(
-                        text = currentLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.clearAndSetSemantics {}
-                    )
-                }
-            }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            for ((modeId, modeLabel) in pitchModes) {
-                DropdownMenuItem(
-                    text = { Text(modeLabel) },
-                    onClick = {
-                        viewModel.onPitchModeChanged(modeId)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
+    val mode by viewModel.pitchMode.collectAsState()
+    DropdownPicker(
+        label = stringResource(R.string.pitch_mode_label),
+        items = pitchModes.map { it.second },
+        selectedIndex = pitchModes.indexOfFirst { it.first == mode }.coerceAtLeast(0),
+        onSelected = { viewModel.onPitchModeChanged(pitchModes[it].first) }
+    )
 }
 
-/**
- * Pause mode dropdown — 3 options (Off, Short, Long) matching iOS.
- * Plain Box + DropdownMenu for correct TalkBack traversal order.
- */
+/** Pause mode — Off, Short, Long, stored as 0, 1, 2 (matching iOS). */
 @Composable
 private fun PauseModeDropdown(viewModel: TgsbViewModel) {
-    val pauseModes = listOf(
-        0 to stringResource(R.string.pause_mode_off),
-        1 to stringResource(R.string.pause_mode_short),
-        2 to stringResource(R.string.pause_mode_long),
+    val mode by viewModel.pauseMode.collectAsState()
+    DropdownPicker(
+        label = stringResource(R.string.pause_mode_label),
+        items = listOf(
+            stringResource(R.string.pause_mode_off),
+            stringResource(R.string.pause_mode_short),
+            stringResource(R.string.pause_mode_long),
+        ),
+        selectedIndex = if (mode in 0..2) mode else 1,
+        onSelected = { viewModel.onPauseModeChanged(it) }
     )
-
-    val currentMode by viewModel.pauseMode.collectAsState()
-    val currentLabel = pauseModes.firstOrNull { it.first == currentMode }?.second
-        ?: pauseModes[1].second
-    val label = stringResource(R.string.pause_mode_label)
-
-    var expanded by remember { mutableStateOf(false) }
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            onClick = { expanded = true },
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics {
-                    role = androidx.compose.ui.semantics.Role.DropdownList
-                    contentDescription = "$label: $currentLabel"
-                },
-            shape = MaterialTheme.shapes.small,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clearAndSetSemantics {}
-                    )
-                    Text(
-                        text = currentLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.clearAndSetSemantics {}
-                    )
-                }
-            }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            for ((modeId, modeLabel) in pauseModes) {
-                DropdownMenuItem(
-                    text = { Text(modeLabel) },
-                    onClick = {
-                        viewModel.onPauseModeChanged(modeId)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
 }
 
 /**
- * Voice selector dropdown for per-voice settings — "Editing Voice".
- * Matches iOS EngineSettingsView segmented picker.
- * Uses plain Box + DropdownMenu for correct TalkBack traversal order.
+ * Whose sliders are shown below — "Editing Voice", as on iOS.  Leaves the
+ * voice in use alone; that is [VoicePicker], above it.
  */
 @Composable
 private fun EditingVoiceDropdown(viewModel: TgsbViewModel) {
-    val voiceIndex by viewModel.selectedVoiceIndex.collectAsState()
-    val currentLabel = viewModel.voices.getOrNull(voiceIndex)?.label ?: "Adam"
-    val label = stringResource(R.string.editing_voice_label)
-
-    var expanded by remember { mutableStateOf(false) }
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            onClick = { expanded = true },
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics {
-                    role = androidx.compose.ui.semantics.Role.DropdownList
-                    contentDescription = "$label: $currentLabel"
-                },
-            shape = MaterialTheme.shapes.small,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clearAndSetSemantics {}
-                    )
-                    Text(
-                        text = currentLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.clearAndSetSemantics {}
-                    )
-                }
-            }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            for ((index, voice) in viewModel.voices.withIndex()) {
-                DropdownMenuItem(
-                    text = { Text(voice.label) },
-                    onClick = {
-                        viewModel.onEditingVoiceSelected(index)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
+    val voiceIndex by viewModel.editingVoiceIndex.collectAsState()
+    DropdownPicker(
+        label = stringResource(R.string.editing_voice_label),
+        items = viewModel.voices.map { it.label },
+        selectedIndex = voiceIndex,
+        onSelected = { viewModel.onEditingVoiceSelected(it) }
+    )
 }
 
 /**

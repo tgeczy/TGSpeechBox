@@ -43,11 +43,16 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
 
     private val engine = TgsbSpeakEngine(application)
 
+    private val voiceSettings = VoiceSettings(prefs)
+
     // ── UI state (Speak tab) ────────────────────────────────────────
 
     val textToSpeak = MutableStateFlow("Hello world. This is TGSpeechBox.")
     val selectedLanguageIndex = MutableStateFlow(0)
-    val selectedVoiceIndex = MutableStateFlow(0)
+    /** The voice in use, by TalkBack and the Speak tab. */
+    val selectedVoiceIndex = MutableStateFlow(savedVoiceIndex())
+    /** The voice whose sliders Engine Settings shows. */
+    val editingVoiceIndex = MutableStateFlow(selectedVoiceIndex.value)
     val speedRate = MutableStateFlow(1.0f)        // 0.3 – 3.0
     val pitchHz = MutableStateFlow(110f)           // 40 – 300 Hz
     val isSpeaking = MutableStateFlow(false)
@@ -56,23 +61,23 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
 
     // ── VoicingTone sliders (0–100, mapped to real ranges) ──────────
 
-    val voiceTilt = MutableStateFlow(loadSlider("voiceTilt", 50f))
-    val noiseGlottalMod = MutableStateFlow(loadSlider("noiseGlottalMod", 0f))
-    val pitchSyncF1 = MutableStateFlow(loadSlider("pitchSyncF1", 50f))
-    val pitchSyncB1 = MutableStateFlow(loadSlider("pitchSyncB1", 50f))
-    val speedQuotient = MutableStateFlow(loadSlider("speedQuotient", 50f))
-    val aspirationTilt = MutableStateFlow(loadSlider("aspirationTilt", 50f))
-    val cascadeBwScale = MutableStateFlow(loadSlider("cascadeBwScale", 50f))
-    val voiceTremor = MutableStateFlow(loadSlider("voiceTremor", 0f))
-    val headSize = MutableStateFlow(loadSlider("headSize", if (currentVoiceId == "david") 100f else 50f))
-    val chorusDepth = MutableStateFlow(loadSlider("chorusDepth", 0f))
-    val chorusDetune = MutableStateFlow(loadSlider("chorusDetune", 33f))
+    val voiceTilt = MutableStateFlow(loadSlider("voiceTilt"))
+    val noiseGlottalMod = MutableStateFlow(loadSlider("noiseGlottalMod"))
+    val pitchSyncF1 = MutableStateFlow(loadSlider("pitchSyncF1"))
+    val pitchSyncB1 = MutableStateFlow(loadSlider("pitchSyncB1"))
+    val speedQuotient = MutableStateFlow(loadSlider("speedQuotient"))
+    val aspirationTilt = MutableStateFlow(loadSlider("aspirationTilt"))
+    val cascadeBwScale = MutableStateFlow(loadSlider("cascadeBwScale"))
+    val voiceTremor = MutableStateFlow(loadSlider("voiceTremor"))
+    val headSize = MutableStateFlow(loadSlider("headSize"))
+    val chorusDepth = MutableStateFlow(loadSlider("chorusDepth"))
+    val chorusDetune = MutableStateFlow(loadSlider("chorusDetune"))
 
     // ── Pitch settings ──────────────────────────────────────────────
 
-    val pitchMode = MutableStateFlow(loadString("pitchMode", "espeak_style"))
-    val inflectionScale = MutableStateFlow(loadSlider("inflectionScale", 58f))
-    val inflection = MutableStateFlow(loadSlider("inflection", 50f))
+    val pitchMode = MutableStateFlow(voiceSettings.pitchMode(editingVoiceId))
+    val inflectionScale = MutableStateFlow(loadSlider("inflectionScale"))
+    val inflection = MutableStateFlow(loadSlider("inflection"))
 
     // ── System rate override (global, NOT per-voice) ────────────────
 
@@ -91,11 +96,11 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
 
     // ── FrameEx sliders (0–100) ─────────────────────────────────────
 
-    val creakiness = MutableStateFlow(loadSlider("creakiness", 0f))
-    val breathiness = MutableStateFlow(loadSlider("breathiness", 0f))
-    val jitter = MutableStateFlow(loadSlider("jitter", 0f))
-    val shimmer = MutableStateFlow(loadSlider("shimmer", 0f))
-    val glottalSharpness = MutableStateFlow(loadSlider("glottalSharpness", 50f))
+    val creakiness = MutableStateFlow(loadSlider("creakiness"))
+    val breathiness = MutableStateFlow(loadSlider("breathiness"))
+    val jitter = MutableStateFlow(loadSlider("jitter"))
+    val shimmer = MutableStateFlow(loadSlider("shimmer"))
+    val glottalSharpness = MutableStateFlow(loadSlider("glottalSharpness"))
 
     // ── Data lists ────────────────────────────────────────────────────
 
@@ -111,13 +116,6 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
     // ── Init ────────────────────────────────────────────────────────
 
     init {
-        val savedPreset = prefs.getString(
-            TgsbTtsService.PREF_VOICE_PRESET,
-            TgsbTtsService.DEFAULT_PRESET
-        ) ?: TgsbTtsService.DEFAULT_PRESET
-        val idx = voices.indexOfFirst { it.id == savedPreset }
-        if (idx >= 0) selectedVoiceIndex.value = idx
-
         // Restore saved Speak-tab language, fall back to device locale.
         val savedSpeakLang = prefs.getString(PREF_SPEAK_LANG, null)
         val savedLangIdx = if (savedSpeakLang != null) {
@@ -248,6 +246,7 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onVoiceSelected(index: Int) {
         selectedVoiceIndex.value = index
+        editingVoiceIndex.value = index
         val voiceId = voices[index].id
         engine.setVoice(voiceId)
         prefs.edit().putString(TgsbTtsService.PREF_VOICE_PRESET, voiceId).apply()
@@ -260,7 +259,7 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
     /** Switch which voice's settings are shown in Engine Settings,
      *  WITHOUT changing TalkBack's active voice or saving the preset. */
     fun onEditingVoiceSelected(index: Int) {
-        selectedVoiceIndex.value = index
+        editingVoiceIndex.value = index
         loadSettingsForVoice()
     }
 
@@ -271,29 +270,29 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun loadSettingsForVoice() {
         // VoicingTone sliders
-        voiceTilt.value          = loadSlider("voiceTilt", 50f)
-        noiseGlottalMod.value    = loadSlider("noiseGlottalMod", 0f)
-        pitchSyncF1.value        = loadSlider("pitchSyncF1", 50f)
-        pitchSyncB1.value        = loadSlider("pitchSyncB1", 50f)
-        speedQuotient.value      = loadSlider("speedQuotient", 50f)
-        aspirationTilt.value     = loadSlider("aspirationTilt", 50f)
-        cascadeBwScale.value     = loadSlider("cascadeBwScale", 50f)
-        voiceTremor.value        = loadSlider("voiceTremor", 0f)
-        headSize.value           = loadSlider("headSize", if (currentVoiceId == "david") 100f else 50f)
-        chorusDepth.value        = loadSlider("chorusDepth", 0f)
-        chorusDetune.value       = loadSlider("chorusDetune", 33f)
+        voiceTilt.value          = loadSlider("voiceTilt")
+        noiseGlottalMod.value    = loadSlider("noiseGlottalMod")
+        pitchSyncF1.value        = loadSlider("pitchSyncF1")
+        pitchSyncB1.value        = loadSlider("pitchSyncB1")
+        speedQuotient.value      = loadSlider("speedQuotient")
+        aspirationTilt.value     = loadSlider("aspirationTilt")
+        cascadeBwScale.value     = loadSlider("cascadeBwScale")
+        voiceTremor.value        = loadSlider("voiceTremor")
+        headSize.value           = loadSlider("headSize")
+        chorusDepth.value        = loadSlider("chorusDepth")
+        chorusDetune.value       = loadSlider("chorusDetune")
 
         // FrameEx sliders
-        creakiness.value         = loadSlider("creakiness", 0f)
-        breathiness.value        = loadSlider("breathiness", 0f)
-        jitter.value             = loadSlider("jitter", 0f)
-        shimmer.value            = loadSlider("shimmer", 0f)
-        glottalSharpness.value   = loadSlider("glottalSharpness", 50f)
+        creakiness.value         = loadSlider("creakiness")
+        breathiness.value        = loadSlider("breathiness")
+        jitter.value             = loadSlider("jitter")
+        shimmer.value            = loadSlider("shimmer")
+        glottalSharpness.value   = loadSlider("glottalSharpness")
 
         // Pitch settings
-        pitchMode.value          = loadString("pitchMode", "espeak_style")
-        inflectionScale.value    = loadSlider("inflectionScale", 58f)
-        inflection.value         = loadSlider("inflection", 50f)
+        pitchMode.value          = voiceSettings.pitchMode(editingVoiceId)
+        inflectionScale.value    = loadSlider("inflectionScale")
+        inflection.value         = loadSlider("inflection")
     }
 
     // ── Voice quality: slider change handlers ───────────────────────
@@ -316,7 +315,7 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
     fun onShimmerChanged(v: Float)         { shimmer.value = v;         saveSlider("shimmer", v);         applyFrameExDefaults() }
     fun onGlottalSharpnessChanged(v: Float){ glottalSharpness.value = v; saveSlider("glottalSharpness", v); applyFrameExDefaults() }
 
-    fun onPitchModeChanged(mode: String)       { pitchMode.value = mode;       saveString("pitchMode", mode);       applyPitchSettings() }
+    fun onPitchModeChanged(mode: String)       { pitchMode.value = mode;       voiceSettings.setPitchMode(editingVoiceId, mode); applyPitchSettings() }
     fun onInflectionScaleChanged(v: Float)     { inflectionScale.value = v;    saveSlider("inflectionScale", v);    applyPitchSettings() }
     fun onInflectionChanged(v: Float)          { inflection.value = v;         saveSlider("inflection", v);         applyPitchSettings() }
     fun onOverrideSystemRateChanged(v: Boolean){ overrideSystemRate.value = v;  saveGlobalBool("overrideSystemRate", v) }
@@ -342,63 +341,11 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
     // ── Reset to defaults ──────────────────────────────────────────
 
     fun resetToDefaults(allVoices: Boolean = false) {
-        if (allVoices) {
-            // Reset per-voice prefs for ALL voices directly in SharedPreferences
-            val ed = prefs.edit()
-            for (voice in voices) {
-                val v = voice.id
-                ed.putFloat("${PREF_PREFIX}voiceTilt.$v", 50f)
-                ed.putFloat("${PREF_PREFIX}speedQuotient.$v", 50f)
-                ed.putFloat("${PREF_PREFIX}aspirationTilt.$v", 50f)
-                ed.putFloat("${PREF_PREFIX}cascadeBwScale.$v", 50f)
-                ed.putFloat("${PREF_PREFIX}noiseGlottalMod.$v", 0f)
-                ed.putFloat("${PREF_PREFIX}pitchSyncF1.$v", 50f)
-                ed.putFloat("${PREF_PREFIX}pitchSyncB1.$v", 50f)
-                ed.putFloat("${PREF_PREFIX}voiceTremor.$v", 0f)
-                ed.putFloat("${PREF_PREFIX}headSize.$v", 50f)
-                ed.putFloat("${PREF_PREFIX}chorusDepth.$v", 0f)
-                ed.putFloat("${PREF_PREFIX}chorusDetune.$v", 33f)
-                ed.putFloat("${PREF_PREFIX}creakiness.$v", 0f)
-                ed.putFloat("${PREF_PREFIX}breathiness.$v", 0f)
-                ed.putFloat("${PREF_PREFIX}jitter.$v", 0f)
-                ed.putFloat("${PREF_PREFIX}shimmer.$v", 0f)
-                ed.putFloat("${PREF_PREFIX}glottalSharpness.$v", 50f)
-                ed.putString("${PREF_PREFIX}pitchMode.$v", "espeak_style")
-                ed.putFloat("${PREF_PREFIX}inflectionScale.$v", 58f)
-                ed.putFloat("${PREF_PREFIX}inflection.$v", 50f)
-            }
-            ed.apply()
-            // Reload current voice's UI state from the just-written defaults
-            loadSettingsForVoice()
-            applyVoicingTone()
-            applyFrameExDefaults()
-            applyPitchSettings()
-        } else {
-            // Per-voice: VoicingTone sliders (saved under current voice)
-            onVoiceTiltChanged(50f)
-            onSpeedQuotientChanged(50f)
-            onAspirationTiltChanged(50f)
-            onCascadeBwScaleChanged(50f)
-            onNoiseGlottalModChanged(0f)
-            onPitchSyncF1Changed(50f)
-            onPitchSyncB1Changed(50f)
-            onVoiceTremorChanged(0f)
-            onHeadSizeChanged(50f)
-            onChorusDepthChanged(0f)
-            onChorusDetuneChanged(33f)
-
-            // Per-voice: FrameEx sliders
-            onCreakinessChanged(0f)
-            onBreathinessChanged(0f)
-            onJitterChanged(0f)
-            onShimmerChanged(0f)
-            onGlottalSharpnessChanged(50f)
-
-            // Per-voice: Pitch
-            onPitchModeChanged("espeak_style")
-            onInflectionScaleChanged(58f)
-            onInflectionChanged(50f)
-        }
+        voiceSettings.reset(if (allVoices) voices.map { it.id } else listOf(editingVoiceId))
+        loadSettingsForVoice()
+        applyVoicingTone()
+        applyFrameExDefaults()
+        applyPitchSettings()
 
         // Global: System rate
         onOverrideSystemRateChanged(false)
@@ -420,35 +367,35 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
     // ── Slider → engine value mapping (matches NVDA driver math) ────
 
     private fun applyVoicingTone() {
-        val tilt = (voiceTilt.value - 50f) * (24f / 50f)          // -24..+24 dB/oct
-        val noiseMod = noiseGlottalMod.value / 100f               // 0..1
-        val psF1 = (pitchSyncF1.value - 50f) * 1.2f               // -60..+60 Hz
-        val psB1 = (pitchSyncB1.value - 50f) * 1.0f               // -50..+50 Hz
+        val tilt = (inUse("voiceTilt") - 50f) * (24f / 50f)          // -24..+24 dB/oct
+        val noiseMod = inUse("noiseGlottalMod") / 100f               // 0..1
+        val psF1 = (inUse("pitchSyncF1") - 50f) * 1.2f               // -60..+60 Hz
+        val psB1 = (inUse("pitchSyncB1") - 50f) * 1.0f               // -50..+50 Hz
 
-        val sqSlider = speedQuotient.value
+        val sqSlider = inUse("speedQuotient")
         val sq = if (sqSlider <= 50f)
             0.5 + (sqSlider / 50.0) * 1.5                         // 0.5..2.0
         else
             2.0 + ((sqSlider - 50.0) / 50.0) * 2.0                // 2.0..4.0
 
-        val aspTilt = (aspirationTilt.value - 50f) * 0.24f         // -12..+12 dB/oct
+        val aspTilt = (inUse("aspirationTilt") - 50f) * 0.24f         // -12..+12 dB/oct
 
-        val bwSlider = cascadeBwScale.value
+        val bwSlider = inUse("cascadeBwScale")
         val bw = if (bwSlider <= 50f)
             2.0 - (bwSlider / 50.0) * 1.0                         // 2.0..1.0
         else
             1.0 - ((bwSlider - 50.0) / 50.0) * 0.7                // 1.0..0.3
 
-        val tremor = (voiceTremor.value / 100f) * 0.4f             // 0..0.4
+        val tremor = (inUse("voiceTremor") / 100f) * 0.4f             // 0..0.4
 
-        val hsSlider = headSize.value.toDouble()
+        val hsSlider = inUse("headSize").toDouble()
         val hs = if (hsSlider <= 50.0)
             1.25 - (hsSlider / 50.0) * 0.25                        // 1.25..1.0
         else
             1.0 - ((hsSlider - 50.0) / 50.0) * 0.15                // 1.0..0.85
 
-        val cd = chorusDepth.value / 100.0                          // 0..1.0
-        val cdt = 0.5 + (chorusDetune.value / 100.0) * 4.5         // 0.5..5.0 Hz
+        val cd = inUse("chorusDepth") / 100.0                          // 0..1.0
+        val cdt = 0.5 + (inUse("chorusDetune") / 100.0) * 4.5         // 0.5..5.0 Hz
 
         engine.setVoicingTone(
             tilt.toDouble(), noiseMod.toDouble(),
@@ -460,18 +407,18 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun applyFrameExDefaults() {
         engine.setFrameExDefaults(
-            (creakiness.value / 100f).toDouble(),
-            (breathiness.value / 100f).toDouble(),
-            (jitter.value / 100f).toDouble(),
-            (shimmer.value / 100f).toDouble(),
-            (glottalSharpness.value / 50f).toDouble()   // 0..2.0, 50=1.0
+            (inUse("creakiness") / 100f).toDouble(),
+            (inUse("breathiness") / 100f).toDouble(),
+            (inUse("jitter") / 100f).toDouble(),
+            (inUse("shimmer") / 100f).toDouble(),
+            (inUse("glottalSharpness") / 50f).toDouble()   // 0..2.0, 50=1.0
         )
     }
 
     private fun applyPitchSettings() {
-        engine.setPitchMode(pitchMode.value)
-        engine.setInflectionScale((inflectionScale.value / 100f).toDouble())
-        engine.setInflection((inflection.value / 100f).toDouble())
+        engine.setPitchMode(voiceSettings.pitchMode(voices[selectedVoiceIndex.value].id))
+        engine.setInflectionScale((inUse("inflectionScale") / 100f).toDouble())
+        engine.setInflection((inUse("inflection") / 100f).toDouble())
     }
 
     // ── Language filter ─────────────────────────────────────────────
@@ -491,66 +438,23 @@ class TgsbViewModel(application: Application) : AndroidViewModel(application) {
 
     // ── Helpers ─────────────────────────────────────────────────────
 
-    /** Current voice ID for per-voice keying (e.g. "adam", "benjamin"). */
-    private val currentVoiceId: String
-        get() = TgsbTtsService.VOICES.getOrNull(selectedVoiceIndex.value)?.id ?: "adam"
-
-    /**
-     * Load a per-voice slider value.
-     * Tries "adv_key.voiceName" first, falls back to "adv_key" (migration).
-     */
-    private fun loadSlider(key: String, default: Float): Float {
-        val voiceKey = "${PREF_PREFIX}$key.${currentVoiceId}"
-        if (prefs.contains(voiceKey)) return prefs.getFloat(voiceKey, default)
-        // Fallback: old global key (pre-per-voice migration)
-        return prefs.getFloat("${PREF_PREFIX}$key", default)
+    private fun savedVoiceIndex(): Int {
+        val saved = prefs.getString(TgsbTtsService.PREF_VOICE_PRESET, TgsbTtsService.DEFAULT_PRESET)
+        return TgsbTtsService.VOICES.indexOfFirst { it.id == saved }.coerceAtLeast(0)
     }
 
-    private fun saveSlider(key: String, value: Float) {
-        prefs.edit().putFloat("${PREF_PREFIX}$key.${currentVoiceId}", value).apply()
-    }
+    /** The voice whose sliders are shown, and saved when they move. */
+    private val editingVoiceId: String
+        get() = TgsbTtsService.VOICES[editingVoiceIndex.value].id
 
-    /**
-     * Load a per-voice string value.
-     * Tries "adv_key.voiceName" first, falls back to "adv_key" (migration).
-     */
-    private fun loadString(key: String, default: String): String {
-        val voiceKey = "${PREF_PREFIX}$key.${currentVoiceId}"
-        if (prefs.contains(voiceKey)) return prefs.getString(voiceKey, default) ?: default
-        return prefs.getString("${PREF_PREFIX}$key", default) ?: default
-    }
+    private fun loadSlider(key: String): Float = voiceSettings.slider(editingVoiceId, key)
 
-    private fun saveString(key: String, value: String) {
-        prefs.edit().putString("${PREF_PREFIX}$key.${currentVoiceId}", value).apply()
-    }
+    private fun saveSlider(key: String, value: Float) = voiceSettings.setSlider(editingVoiceId, key, value)
 
-    /**
-     * Load a per-voice boolean.
-     * Tries "adv_key.voiceName" first, falls back to "adv_key" (migration).
-     */
-    private fun loadBool(key: String, default: Boolean): Boolean {
-        val voiceKey = "${PREF_PREFIX}$key.${currentVoiceId}"
-        if (prefs.contains(voiceKey)) return prefs.getBoolean(voiceKey, default)
-        return prefs.getBoolean("${PREF_PREFIX}$key", default)
-    }
-
-    private fun saveBool(key: String, value: Boolean) {
-        prefs.edit().putBoolean("${PREF_PREFIX}$key.${currentVoiceId}", value).apply()
-    }
-
-    /**
-     * Load a per-voice int.
-     * Tries "adv_key.voiceName" first, falls back to "adv_key" (migration).
-     */
-    private fun loadInt(key: String, default: Int): Int {
-        val voiceKey = "${PREF_PREFIX}$key.${currentVoiceId}"
-        if (prefs.contains(voiceKey)) return prefs.getInt(voiceKey, default)
-        return prefs.getInt("${PREF_PREFIX}$key", default)
-    }
-
-    private fun saveInt(key: String, value: Int) {
-        prefs.edit().putInt("${PREF_PREFIX}$key.${currentVoiceId}", value).apply()
-    }
+    /** What the voice in use has for a slider: the preview engine speaks with
+     *  that voice, whichever one's sliders are on the screen. */
+    internal fun inUse(key: String): Float =
+        voiceSettings.slider(voices[selectedVoiceIndex.value].id, key)
 
     // ── Global (NOT per-voice) preference helpers ─────────────────────
 
