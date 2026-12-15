@@ -591,7 +591,7 @@ class TgsbTtsService : TextToSpeechService() {
 
     override fun onGetVoices(): List<Voice> {
         // One voice per supported language. Timbre (preset) is selected
-        // via the settings activity, not through the Voice API.
+        // in the app, not through the Voice API.
         // Only expose languages the user has enabled in settings.
         // Skip fallback entries whose displayLocale duplicates a more
         // specific entry — Android gets confused by duplicate locales.
