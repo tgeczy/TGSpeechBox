@@ -69,9 +69,9 @@ TEST_CASE_FIXTURE(tgsb_test::HandleFixture,
     // symbol -- the name is substituted and the punctuation survives.
     CHECK(prepare(handle, "ó.") == "o acentuada.");
     CHECK(prepare(handle, "¿ñ?") == "¿eñe?");
-    CHECK(prepare(handle, " R ") == " ere ");
-    CHECK(prepare(handle, "r?") == "ere?");
+    CHECK(prepare(handle, " R ") == " erre ");
+    CHECK(prepare(handle, "r?") == "erre?");
     // Not a lone letter: two letters, or nothing but punctuation.
-    CHECK(prepare(handle, "rr?").find("ere") == std::string::npos);
+    CHECK(prepare(handle, "rr?").find("erre") == std::string::npos);
     CHECK(prepare(handle, "...").find("acentuada") == std::string::npos);
 }

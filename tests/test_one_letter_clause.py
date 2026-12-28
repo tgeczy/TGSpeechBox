@@ -70,9 +70,9 @@ def test_a_one_letter_clause_of_a_longer_text_is_a_word(speak, lang, text, expec
     ("pt", "ç", ["cê cedilha"]),
     ("es", "y", ["i griega"]),
     ("es", "ó.", ["o acentuada."]),
-    ("es", "r?", ["ere?"]),
+    ("es", "r?", ["erre?"]),
     ("es", "¿ñ?", ["¿eñe?"]),
-    ("es", " R ", ["ere"]),
+    ("es", " R ", ["erre"]),
     ("es-mx", "Y", ["i griega"]),
 ])
 def test_a_letter_that_is_the_whole_text_keeps_its_name(speak, lang, text, expected):

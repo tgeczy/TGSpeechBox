@@ -86,3 +86,22 @@ def test_twain_is_still_tuain(harness, lang):
     harness.driver.language = lang
     ipa = _ipa(harness.driver, "Shania Twain")
     assert "twˈa" in ipa and "tˈewˈ" not in ipa, ipa
+
+
+# #233: the letter r is named "erre", as the Real Academia Española names it
+# ("Ortografía de la lengua española", 2010; "ere" is advised against,
+# https://www.rae.es/dpd/r), and as Greg and Dani, native speakers, say it.
+# "ere" (#122) had stood in while the trill was not right yet.
+
+@pytest.mark.parametrize("lang", ["es", "es-mx"])
+def test_the_letter_r_is_erre_and_words_keep_their_r(harness, lang):
+    harness.driver.language = lang
+    d = harness.driver
+    for letter in ("r", "R", "r?"):
+        ipa = _ipa(d, letter)
+        assert "er" in ipa and "ɾ" not in ipa, f"{letter!r} -> {ipa}"
+    # The name is only for the letter on its own: the tap and the trill
+    # still tell these two words apart.
+    assert "ɾ" in _ipa(d, "pero") and "ɾ" not in _ipa(d, "perro")
+    for word in ("pero", "perro", "caro", "carro", "r a r", "rrr"):
+        assert d._frontend.prepareText(word) == word

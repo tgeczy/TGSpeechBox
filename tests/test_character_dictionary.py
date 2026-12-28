@@ -107,7 +107,7 @@ def test_one_clause_of_a_longer_text_is_not_named(letters, text):
     ("es", "y", "i griega"),
     ("es", "Á", "a acentuada"),
     ("es", "ó.", "o acentuada."),
-    ("es", "r?", "ere?"),
+    ("es", "r?", "erre?"),
     ("pt-br", "ç", "cê cedilha"),
     ("pt-br", "É", "é agudo"),
 ])

@@ -50,8 +50,8 @@ def test_a_one_letter_clause_of_a_longer_text_is_a_word(harness, monkeypatch, la
     ("es", "y", ["i griega"]),
     ("es", "Y", ["i griega"]),
     ("es", "ó.", ["o acentuada."]),
-    ("es", "r?", ["ere?"]),
-    ("es", "¿r", ["¿ere"]),
+    ("es", "r?", ["erre?"]),
+    ("es", "¿r", ["¿erre"]),
 ])
 def test_a_letter_that_is_the_whole_text_keeps_its_name(harness, monkeypatch, lang, text, expected):
     """#122 stays fixed."""
