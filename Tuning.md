@@ -1,4 +1,4 @@
-# NV Speech Player – Language Pack & Phoneme Tuning Guide
+# TGSpeechBox – Language Pack & Phoneme Tuning Guide
 
 This document covers language pack configuration, phoneme tuning, voice profiles, normalization rules, and frontend processing passes.
 
@@ -153,6 +153,8 @@ voiceProfiles:
 ```
 
 ### How to enable a profile
+A pack can name the profile it starts with, `voiceProfileName: "female"` under `settings:`.
+
 Preferred: select a profile at runtime via the frontend API:
 ```c
 // Enable
@@ -210,7 +212,7 @@ These settings control the short "silence gap" inserted before stops/affricates 
 - `stopClosureClusterGapsEnabled` (bool, default `true`): Enables the cluster part of `"vowel-and-cluster"`.
 - `stopClosureAfterNasalsEnabled` (bool, default `false`): If true, allows closure gaps before stops even after nasals. Helpful when nasal+stop clusters swallow the stop at higher rates.
 - `stopClosureNasalToStopGapMs` (number, default `0.0`): When > 0, inserts a dedicated short closure gap between nasals and following stops (/mp/, /nt/, /nk/). This prevents the stop burst from being swallowed at speed — the shared place of articulation means boundary smoothing can erase the acoustic discontinuity without an explicit gap. Uses its own timing (typically 10ms gap / 2ms fade) to avoid the "click" artifacts that caused `stopClosureAfterNasalsEnabled` to default to false. Enabled at 10ms across 20 language packs (Spanish, Portuguese, French, Finnish, German, Italian, Polish, Dutch, Swedish, Danish, Turkish, Czech, Slovak, Croatian, Romanian, Russian, Ukrainian, Bulgarian). English excluded (often unreleased nasal+stop). Hungarian uses the older `stopClosureAfterNasalsEnabled` instead.
-- `stopClosureNasalToStopFadeMs` (number, default `0.0`): Fade duration for the nasal-to-stop closure gap. Typically 2ms (vs the general cluster fade of 4ms).
+- `stopClosureNasalToStopFadeMs` (number, default `2.0`): Fade duration for the nasal-to-stop closure gap. The general cluster fade is 4ms.
 
 ### Stop closure gap timing (ms at speed=1.0)
 - `stopClosureVowelGapMs` (number, default `41.0`)
@@ -232,11 +234,13 @@ When a fricative precedes a coda stop (e.g. /st/ in "list", /sk/ in "risk"), the
 This rotates the noise character from sibilant to aspirated across the closure so the burst fires into warm cascade resonators. The DSP's adaptive burst detection sees small dFric and stays on the sustain LP path, preserving spectral continuity. Only activates for coda clusters (`!wordStart` guard) — onset clusters like /st/ in "style" are unaffected.
 
 - `codaNoiseTaperEnabled` (bool, default `true`): Master enable for the taper.
-- `codaNoiseTaperPreGain` (number, default `0.40`): preFormantGain during taper (keeps both signal paths alive).
+- `codaNoiseTaperPreGain` (number, default `0.0`): preFormantGain during taper. 0 lets the closure go silent; above 0 keeps both signal paths alive.
 - `codaNoiseTaperEarlyFricScale` (number, default `0.45`): Early taper frication as fraction of preceding fricative level.
 - `codaNoiseTaperEarlyAspAmp` (number, default `0.04`): Early taper aspiration amplitude (cascade barely waking).
-- `codaNoiseTaperLateFricScale` (number, default `0.08`): Late taper frication as fraction of preceding level (parallel almost gone).
-- `codaNoiseTaperLateAspAmp` (number, default `0.22`): Late taper aspiration amplitude (cascade now dominant).
+- `codaNoiseTaperLateFricScale` (number, default `0.0`): Late taper frication as fraction of preceding level.
+- `codaNoiseTaperLateAspAmp` (number, default `0.0`): Late taper aspiration amplitude.
+
+With the defaults the late half is true silence, so the burst stands out. For the aspirated late half described above, set the last two and the pre-gain above 0.
 
 The late taper also blends F2/F3 40% toward the stop's formant targets, smoothing the spectral handoff for cross-place clusters like /sk/ and /sp/.
 
@@ -332,6 +336,12 @@ This is a more speech-like alternative to inserting a pause. It changes how some
 - `spellingDiphthongMode` (string, default "none"): One of:
   - `none`: do nothing
   - `monophthong`: in acronym-like words, treat the English letter name **A** (/eɪ/, often pack-normalized to /ej/) as a long monophthong by dropping the offglide and marking the nucleus lengthened. This reduces the unwanted "y"-glide in cases like "NVDA".
+
+### Spanish spelling before the phonemizer
+These rewrite the text for eSpeak NG, which misreads the spellings they name. They are on in `es.yaml`. A word that the pronunciation dictionary has is left for the dictionary by the last two.
+- `initialYBeforeConsonantAsI` (bool, default `false`): A "y" that starts a word, before a consonant, is read as the vowel i ("Yndio", "Ybarra").
+- `pronounceableCapsAsWords` (bool, default `false`): An all-caps word that Spanish could pronounce is read as a word and not spelled ("MAS", "WEB", the "RAR" of "WinRAR"). "PC", "DNI" and Roman numerals are left alone.
+- `twBeforeVowelAsTu` (bool, default `false`): "tw" at the start of a word, before a vowel, is read "tu" ("Twain").
 
 ### Year splitting
 - `yearSplittingEnabled` (bool, default `false`; `true` in `en.yaml`, so in every English variety): A four-digit number standing on its own is passed to the phonemizer as two pairs, so "1995" is read "nineteen ninety-five" and "1708" "seventeen oh eight" (the "oh" is the pack's `numberExpansion.ohDigit`).
@@ -657,9 +667,13 @@ These settings give the base duration of each phoneme type (ms at speed=1.0; the
 - `stripAllophoneDigits` (bool, default `true`): Removes eSpeak allophone digits from IPA streams (disable for tonal digit languages if needed).
 - `stripHyphen` (bool, default `true`): Removes hyphens in IPA streams.
 
+### Trills and nasal diphthongs
+- `trillCloseVoicingFactor` (number, default `0.0`): How much voicing is kept while the tongue is closed in a trill, as a fraction of the open phase. 0 stops the voice at each contact.
+- `nasalDiphthongOffglideScale` (number, default `1.0`): Multiplies the length and fade of the semivowel after a nasal vowel (Portuguese "-ão"). `pt-br.yaml` lengthens it, so that the glide is still heard at fast rates.
+
 ### Pitch model selection
 
-The frontend supports five pitch models, selected via `legacyPitchMode`:
+The frontend supports six pitch models, selected via `legacyPitchMode`:
 
 - `legacyPitchMode: "espeak_style"` (default) — Table-based intonation using ToBI-style regions (pre-head, head, nucleus, tail). The utterance is divided by stressed syllables, and each region gets a linear pitch path from `IntonationClause` parameters. The head section uses stepped pitch that cycles through `headSteps`, giving a characteristic eSpeak-like cadence.
 - `legacyPitchMode: "legacy"` — Time-based pitch curves ported from the ee80f4d-era `ipa.py`. Gentle declination across the clause with stress accents on vowel nuclei. Produces a predictable "classic" screen reader prosody, especially at higher rates.
@@ -723,7 +737,7 @@ The Fujisaki model adjusts prosody based on punctuation. Statements (`.`) use th
 
 These can be set two ways — flat keys for quick one-off overrides, or a nested block when overriding several values at once:
 
-**Flat keys** (prefix = `fujisaki` + clause type + field name):
+**Flat keys** (`fujisaki` + `Question`, `Exclamation` or `Comma` + the field; all 18 are in [the table of flat names](#flat-names-of-nested-settings)):
 ```yaml
 settings:
   fujisakiQuestionBasePitchScale: 1.25
@@ -785,7 +799,7 @@ settings:
 When `legacyPitchMode: "impulse_style"` is enabled, these settings control the intonation:
 
 **Declination:**
-- `impulseDeclinationRangeHz` (number, default `0`): Proportional declination range in Hz. When > 0, pitch starts at +range/2 and ends at -range/2, distributed across the voiced duration. This replaces the fixed Hz/sec slope for more natural-sounding decline on any length utterance.
+- `impulseDeclinationRangeHz` (number, default `36.0`): Proportional declination range in Hz. When > 0, pitch starts at +range/2 and ends at -range/2, distributed across the voiced duration. This replaces the fixed Hz/sec slope for more natural-sounding decline on any length utterance.
 - `impulseDeclinationHzPerSec` (number, default `12.0`): Legacy fixed-rate pitch fall in Hz per second. Only used when `impulseDeclinationRangeHz` is 0.
 
 **Hat pattern (rise/fall at word boundaries):**
@@ -795,10 +809,10 @@ When `legacyPitchMode: "impulse_style"` is enabled, these settings control the i
 - Pitch is floored at `basePitch * 0.75` to prevent unnaturally low values.
 
 **Stress peaks (count-based diminishing boosts):**
-- `impulseFirstStressBoostHz` (number, default `20.0`): Pitch boost (Hz) on the first primary-stressed vowel.
-- `impulseSecondStressBoostHz` (number, default `9.0`): Boost on the second stressed vowel.
-- `impulseThirdStressBoostHz` (number, default `6.0`): Boost on the third stressed vowel.
-- `impulseFourthStressBoostHz` (number, default `4.0`): Boost on all subsequent stressed vowels.
+- `impulseFirstStressBoostHz` (number, default `24.0`): Pitch boost (Hz) on the first primary-stressed vowel.
+- `impulseSecondStressBoostHz` (number, default `23.0`): Boost on the second stressed vowel.
+- `impulseThirdStressBoostHz` (number, default `20.0`): Boost on the third stressed vowel.
+- `impulseFourthStressBoostHz` (number, default `18.0`): Boost on all subsequent stressed vowels.
 - `impulseQuestionReduction` (number, default `0.5`): Multiplier applied to stress peaks in questions (flattens peaks to leave room for the terminal rise).
 
 **Terminal gestures:**
@@ -811,9 +825,9 @@ A fall is spread over the last word; a rise is on the last syllable (from its vo
 - `impulseAssertiveness` (number, default `1.0`): Multiplier on the terminal fall. Values > 1 make statements sound more emphatic.
 
 **Stress scaling:**
-- `impulseStressGain` (number, default `1.0`): Global multiplier on all stress peaks.
+- `impulseStressGain` (number, default `0.6`): Global multiplier on all stress peaks.
 - `impulseSecondaryStressScale` (number, default `0.5`): How much secondary stress peaks are reduced relative to primary.
-- `impulseTerminalStressHz` (number, default `-8.0`): Pitch drop (Hz) on the terminal primary-stressed vowel in statements. Creates the characteristic falling intonation at clause end.
+- `impulseTerminalStressHz` (number, default `-4.0`): Pitch drop (Hz) on the terminal primary-stressed vowel in statements. Creates the characteristic falling intonation at clause end.
 
 **Smoothing:**
 - `impulseSmoothAlpha` (number, default `0.55`): Single-pass forward IIR filter coefficient (0..1). Lower = smoother contour with more rounded bumps; higher = more responsive to individual stress peaks.
@@ -822,7 +836,7 @@ Example configuration:
 ```yaml
 settings:
   legacyPitchMode: "impulse_style"
-  impulseDeclinationHzPerSec: 12.0
+  impulseDeclinationRangeHz: 30.0
   impulseFirstStressBoostHz: 20.0
   impulseSmoothAlpha: 0.3
 ```
@@ -867,7 +881,7 @@ When `legacyPitchMode: "arato_style"` is enabled, the pass is a port of the into
 - Declaratives: `aratoHumpCode` (12, +19.5 Hz on the first frame of the second word, article clauses only); `aratoDeclFallToLastSyll` (−20) then `aratoDeclFallEnd` (−28) for 2–5 syllables; `aratoDeclLongFallToLastWord` (−18) then `aratoDeclLongFallEnd` (−24) from six syllables; `aratoDeclOneSyllFall` (−40).
 - Wh and exclamation: the fall starts at frame `aratoWhStartFrame` (11); `aratoWhOneSyllFall` (−15), `aratoWhTwoSyllFall` (−60), `aratoWhFall` (−44, to the second vowel +7) then `aratoWhTail` (−20).
 - Microintonation (Arató §5.4, the PCF8200's "natural pulsation of formant frequencies and bandwidths"): `formantPulseMode` is `off` (default), `on`, or `arato` (only while `legacyPitchMode` is `arato_style`). Inside a vowel's steady portion the emitter alternates two states every `formantPulseMs` (12.8, the chip's frame): the second state lifts F1 by `formantPulseF1Depth` (0.06), lowers F2 by `formantPulseF2Depth` (0.07) and, on every `formantPulseBwEvery` (2) such piece, multiplies B1 and B3 by `formantPulseBwScale` (2.5); the pieces join with `formantPulseFadeMs` (2). Vowels that glide or carry formant end targets are left alone. The values were measured on the BraiLab's vowels (F1 587↔622, F2 932↔880, B3 50↔125, B1 125↔309 Hz); whether they help a 22 kHz cascade is an ear question, so the mode ships off.
-- Yes/no: `aratoYnCreep` (+10 over the body), `aratoYnRise` (+19 in the four frames after the penultimate vowel), `aratoYnFall` (−47); one syllable `aratoYnOneSyllRise1`/`2` (+8, +20, no fall); two syllables `aratoYnTwoSyllRise` (+22) then `aratoYnTwoSyllFall` (−34).
+- Yes/no: `aratoYnCreep` (+10 over the body), `aratoYnRise` (+19 in the four frames after the penultimate vowel), `aratoYnFall` (−47); one syllable `aratoYnOneSyllRise1` (+8) then `aratoYnOneSyllRise2` (+20), no fall; two syllables `aratoYnTwoSyllRise` (+22) then `aratoYnTwoSyllFall` (−34).
 - Comma: `aratoCommaFall` (−30 to the last word) then `aratoCommaRise` (+30 over the last word, always). The next clause restarts at its own start pitch.
 - `aratoFramesPerSyllable` (26) is the program's frame density: its 12.8 ms frames at its own tempo. The pass sizes its virtual frame as the clause's duration divided by syllables × this value, so the frame count, and therefore the codes, stay the same at every rate and for our faster segments, as in the original where the tempo setting was never read by the intonation code. `aratoPitchByteHz` (2.441) is the chip's Hz per pitch-byte unit. `aratoReferencePitchHz` (103) is TALKHUN's own pitch, where the chip's hertz steps are the program's melody: the steps and the 40 Hz floor scale by base pitch / 103, so the melody keeps its intervals as the pitch slider moves instead of flattening at a high pitch and bottoming out at a low one (#136). At 103 Hz the output is the program's, frame for frame; 0 restores fixed hertz steps at any pitch.
 
@@ -1156,6 +1170,11 @@ settings:
   coarticulationGraduated: true
   coarticulationAdjacencyMaxConsonants: 2   # 0=only immediate neighbors, 1=allow C_V, 2=allow CC_V
 ```
+
+#### Strength by place, and the vowel's end
+
+- `coarticulationLabialScale` (number, default `0.5`), `coarticulationAlveolarScale` (number, default `1.0`), `coarticulationPalatalScale` (number, default `1.0`), `coarticulationVelarScale` (number, default `1.0`): Multiply the coarticulation strength for consonants of that place. Labials are lower because the lips move without the tongue; at full strength F2 falls so low that they sound like /w/.
+- `coarticulationFadeIntoConsonants` (bool, default `false`): The end of a vowel also moves toward the locus of the consonant after it, as in Spanish "regla" and "amigo". Off, only the start of a vowel shows its consonant.
 
 #### Locus targets
 
@@ -1900,7 +1919,7 @@ Flat-key equivalents (for use without the nested block):
 
 - `trajectoryLimitEnabled`, `trajectoryLimitWindowMs`, `trajectoryLimitApplyAcrossWordBoundary`, `trajectoryLimitLiquidRateScale`
 - `trajectoryLimitApplyTo` — comma-separated field names: `"cf1, cf2, cf3, pf2, pf3"` (brackets optional)
-- `trajectoryLimitMaxHzPerMsCf2`, `trajectoryLimitMaxHzPerMsCf3`, `trajectoryLimitMaxHzPerMsPf2`, `trajectoryLimitMaxHzPerMsPf3`
+- `trajectoryLimitMaxHzPerMsCf1`, `trajectoryLimitMaxHzPerMsCf2`, `trajectoryLimitMaxHzPerMsCf3`, `trajectoryLimitMaxHzPerMsPf2`, `trajectoryLimitMaxHzPerMsPf3`
 
 Tuning notes:
 - Smaller `maxHzPerMs` = smoother transitions (but too small can blur consonant identity).
@@ -1915,45 +1934,43 @@ Duration matters as much as pitch for prosody. Phrase-final lengthening scales t
 
 ```yaml
 settings:
-  phraseFinalLengthening:
-    enabled: true
+  # Flat keys only (no nested block).
+  phraseFinalLengtheningEnabled: true
 
-    finalSyllableScale: 1.35
-    penultimateSyllableScale: 1.12
+  phraseFinalLengtheningFinalSyllableScale: 1.35
+  phraseFinalLengtheningPenultimateSyllableScale: 1.12
 
-    # Optional clause-type tuning (multipliers applied on top).
-    statementScale: 1.00
-    questionScale: 0.92
+  # Optional clause-type tuning (multipliers applied on top).
+  phraseFinalLengtheningStatementScale: 1.00
+  phraseFinalLengtheningQuestionScale: 0.92
 
-    # If true, apply mostly to the "nucleus" (vowel-like) portion.
-    nucleusOnlyMode: true
+  # If true, apply mostly to the "nucleus" (vowel-like) portion.
+  phraseFinalLengtheningNucleusOnlyMode: true
 
-    # Coda bias (full-syllable mode only, nucleusOnlyMode: false).
-    # Stretches coda consonants more than the nucleus vowel, preserving
-    # vowel clarity while giving word-final morphological segments
-    # (/s/, /d/, /z/) the lengthening they need.
-    # Both default to 0.0 (disabled — uses finalSyllableScale for all).
-    nucleusScale: 1.0    # vowel stays near natural length
-    codaScale: 1.10      # generic coda fallback (nasals, liquids)
+  # Coda bias (full-syllable mode only, nucleusOnlyMode: false).
+  # Stretches coda consonants more than the nucleus vowel, preserving
+  # vowel clarity while giving word-final morphological segments
+  # (/s/, /d/, /z/) the lengthening they need.
+  # Both default to 0.0 (disabled — uses finalSyllableScale for all).
+  phraseFinalLengtheningNucleusScale: 1.0    # vowel stays near natural length
+  phraseFinalLengtheningCodaScale: 1.10      # generic coda fallback (nasals, liquids)
 
-    # Class-aware coda scaling (falls back to codaScale when 0.0).
-    # Stops/affricates benefit from extra duration — the burst needs
-    # room for perceptual clarity.  Fricatives already carry strong
-    # noise energy; stretching them just makes them hissy.
-    codaStopScale: 1.30       # stops + affricates
-    codaFricativeScale: 1.0   # fricatives — no stretch
-    codaNasalScale: 1.25      # nasals — gentle sustain
+  # Class-aware coda scaling (falls back to codaScale when 0.0).
+  # Stops/affricates benefit from extra duration — the burst needs
+  # room for perceptual clarity.  Fricatives already carry strong
+  # noise energy; stretching them just makes them hissy.
+  phraseFinalLengtheningCodaStopScale: 1.30       # stops + affricates
+  phraseFinalLengtheningCodaFricativeScale: 1.0   # fricatives — no stretch
+  phraseFinalLengtheningCodaNasalScale: 1.25      # nasals — gentle sustain
 
-    # Diphthong nuclei are already long (two vowel targets);
-    # giving them the same lengthening as monophthongs makes them
-    # sound drawled.  Set a reduced scale for diphthong nuclei.
-    # 0.0 = fall back to nucleusScale (treat same as monophthong).
-    nucleusDiphthongScale: 1.08
+  # Diphthong nuclei are already long (two vowel targets);
+  # giving them the same lengthening as monophthongs makes them
+  # sound drawled.  Set a reduced scale for diphthong nuclei.
+  # 0.0 = fall back to nucleusScale (treat same as monophthong).
+  phraseFinalLengtheningNucleusDiphthongScale: 1.08
 ```
 
-Flat-key equivalents: `phraseFinalLengtheningCodaStopScale`, `phraseFinalLengtheningCodaFricativeScale`, `phraseFinalLengtheningCodaNasalScale`, `phraseFinalLengtheningNucleusDiphthongScale`.
-
-The engine detects diphthongs via the `tiedTo` flag on the nucleus vowel (ties it to its offglide). Monophthongs get `nucleusScale`, diphthongs get `nucleusDiphthongScale`.
+The engine detects diphthongs via the `tiedTo` flag on the nucleus vowel (ties it to its offglide). Monophthongs get `phraseFinalLengtheningNucleusScale`, diphthongs get `phraseFinalLengtheningNucleusDiphthongScale`.
 
 ### Amplitude contour
 
@@ -2057,7 +2074,7 @@ settings:
       tapMs: 4               # quick by nature
       trillMs: 12            # needs modulation cycles
       voicedConsonantMs: 10  # catch-all voiced C
-      diphthongFloorMs: 0    # merged diphthongs (endCf sweep); 0 = use vowelMs
+      diphthongMs: 0         # merged diphthongs (endCf sweep); 0 = use vowelMs
 
     wordFinalBonusMs: 5      # extra floor at word end (morphology)
     floorSpeedScale: 0.0     # 0.0 = rigid floors (recommended)
@@ -2071,9 +2088,13 @@ settings:
       scale: 0.8
 ```
 
-All fields also have flat-key equivalents (e.g. `rateCompVowelFloorMs: 25`). Old `rateReductionEnabled` keys are mapped to the new system automatically for backward compatibility.
+All fields also have flat-key equivalents (e.g. `rateCompVowelFloorMs: 25`). The old `rateReductionEnabled`, `rateReductionSchwaReductionThreshold` and `rateReductionSchwaScale` keys are mapped to the new system for old packs; do not use them in new ones.
 
 A separate universal `nasalMinDurationMs` field (default 18.0) in pack.h enforces a nasal floor in `calculateTimes` for all languages regardless of whether rate compensation is enabled. Rate compensation's `nasalMs` floor is a second layer on top.
+
+#### Vowels before a liquid and a consonant
+
+- `preRhoticClusterBonusMs` (number, default `10.0`; in the `rateCompensation` block): Extra floor for a vowel before a liquid and another consonant ("stairs", "pairs"), so the vowel is heard before the liquid pulls the formants down.
 
 #### Sonorant-context vowel protection
 
@@ -2111,16 +2132,14 @@ Unlike rate-dependent schwa shortening (which activates at high speeds via rate 
 
 ### Anticipatory nasalization
 
-Anticipatory nasalization partially nasalizes a vowel shortly before a nasal consonant. This is optional and language-dependent.
+Anticipatory nasalization partially nasalizes a vowel before a nasal consonant in the same word. This is optional and language-dependent.
 
 ```yaml
 settings:
-  nasalization:
-    anticipatory:
-      enabled: false
-      ms: 30
-      amplitude: 0.35
-      blend: 0.50
+  # Flat keys only (no nested block).
+  nasalizationAnticipatoryEnabled: true    # default false
+  nasalizationAnticipatoryAmplitude: 0.40  # nasal coupling to aim for (caNP, 0.0-1.0)
+  nasalizationAnticipatoryBlend: 0.50      # how far to go there from the vowel's own (0.0-1.0)
 ```
 
 ### Liquid dynamics
@@ -2159,8 +2178,8 @@ settings:
     enabled: true
 
     # Vowel duration constraints (ms, at speed=1.0).
-    shortVowelCeilingMs: 80
-    longVowelFloorMs: 120
+    shortVowelCeiling: 80
+    longVowelFloor: 120
 
     # Geminate shaping.
     geminateClosureScale: 1.80
@@ -2279,6 +2298,9 @@ settings:
           pa6: 0.0
 ```
 
+### Clause-final hold
+- `clauseFinalHoldMs` (number, default `0.0`): Extra length, in ms at speed=1.0, for the last sound of an utterance of more than one word when it is a voiced vowel, semivowel, liquid, tap, trill or nasal, so that it is not clipped. Single words have `singleWordFinalHoldMs` below.
+
 ### Clause-final fade
 - `clauseFinalFadeMs` (number, default `0.0`): Appends a short fade-to-silence at the end of every utterance (all clause types, not just single words). This softens the hard cut at the end of sentences, particularly useful for languages/voices where stop aspiration at sentence boundaries sounds abrupt. Set to `25` for a subtle tail, or `0` (default) for the original crisp cutoff.
 
@@ -2308,11 +2330,11 @@ settings:
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `singleWordTuningEnabled` | `true` | Enables single-word specific prosody adjustments |
-| `singleWordFinalHoldMs` | `45` | Extra hold added to the final voiced vowel/liquid/nasal (ms at speed=1.0) |
+| `singleWordTuningEnabled` | `false` | Enables single-word specific prosody adjustments |
+| `singleWordFinalHoldMs` | `0` | Extra hold added to the final voiced vowel/liquid/nasal (ms at speed=1.0) |
 | `singleWordFinalLiquidHoldScale` | `1.0` | Scale factor for liquid (R/L) hold. Use 0.3–0.5 for US English to avoid "pirate R" |
-| `singleWordFinalFadeMs` | `18` | Fade-to-silence appended after single-word utterances (ms at speed=1.0) |
-| `singleWordClauseTypeOverride` | `"."` | Override clause type for isolated words/letters |
+| `singleWordFinalFadeMs` | `0` | Fade-to-silence appended after single-word utterances (ms at speed=1.0) |
+| `singleWordClauseTypeOverride` | none | Override clause type for isolated words/letters |
 | `singleWordClauseTypeOverrideCommaOnly` | `true` | Only apply the override when caller uses clauseType `','` (avoids the odd "comma rise" on continuations) |
 
 ## How to add or tune phonemes (data.py reference + YAML packs)
@@ -2462,3 +2484,163 @@ Tonal languages are supported by treating tone as an optional overlay on top of 
 - define tone contours (digits or tone letters) in the language pack
 
 This lets new tonal behavior be added mostly as YAML, while still allowing deeper future work (tone sandhi) if needed.
+
+## Flat names of nested settings
+
+A setting inside a block can also be written as one flat key under `settings:`. Use one or the other: where a pack has both, the block wins, except in `prominence` and `rateCompensation`, where the flat key does. This table is checked against the code by `tests/test_tuning_guide.py`.
+
+| Flat key | In a block |
+|---|---|
+| `allophoneRulesEnabled` | `allophoneRules.enabled` |
+| `boundarySmoothingAffricateToVowelHold` | `boundarySmoothing.affricateToVowelHold` |
+| `boundarySmoothingAffricateToVowelVoicingHold` | `boundarySmoothing.affricateToVowelVoicingHold` |
+| `boundarySmoothingAlveolarF1Scale` | `boundarySmoothing.alveolarF1Scale` |
+| `boundarySmoothingAlveolarF2Scale` | `boundarySmoothing.alveolarF2Scale` |
+| `boundarySmoothingAlveolarF3Scale` | `boundarySmoothing.alveolarF3Scale` |
+| `boundarySmoothingEnabled` | `boundarySmoothing.enabled` |
+| `boundarySmoothingF1Scale` | `boundarySmoothing.f1Scale` |
+| `boundarySmoothingF2Scale` | `boundarySmoothing.f2Scale` |
+| `boundarySmoothingF3Scale` | `boundarySmoothing.f3Scale` |
+| `boundarySmoothingFricToStopFadeMs` | `boundarySmoothing.fricToStopFadeMs` |
+| `boundarySmoothingFricToVowelFadeMs` | `boundarySmoothing.fricToVowelFadeMs` |
+| `boundarySmoothingFricativeToVowelHold` | `boundarySmoothing.fricativeToVowelHold` |
+| `boundarySmoothingHighRateFadeRatioFloor` | `boundarySmoothing.highRateFadeRatioFloor` |
+| `boundarySmoothingLabialF1Scale` | `boundarySmoothing.labialF1Scale` |
+| `boundarySmoothingLabialF2Scale` | `boundarySmoothing.labialF2Scale` |
+| `boundarySmoothingLabialF3Scale` | `boundarySmoothing.labialF3Scale` |
+| `boundarySmoothingLiquidToStopFadeMs` | `boundarySmoothing.liquidToStopFadeMs` |
+| `boundarySmoothingLiquidToVowelFadeMs` | `boundarySmoothing.liquidToVowelFadeMs` |
+| `boundarySmoothingNasalF1Instant` | `boundarySmoothing.nasalF1Instant` |
+| `boundarySmoothingNasalToStopFadeMs` | `boundarySmoothing.nasalToStopFadeMs` |
+| `boundarySmoothingNasalToVowelFadeMs` | `boundarySmoothing.nasalToVowelFadeMs` |
+| `boundarySmoothingPalatalF1Scale` | `boundarySmoothing.palatalF1Scale` |
+| `boundarySmoothingPalatalF2Scale` | `boundarySmoothing.palatalF2Scale` |
+| `boundarySmoothingPalatalF3Scale` | `boundarySmoothing.palatalF3Scale` |
+| `boundarySmoothingStopToFricFadeMs` | `boundarySmoothing.stopToFricFadeMs` |
+| `boundarySmoothingStopToVowelFadeMs` | `boundarySmoothing.stopToVowelFadeMs` |
+| `boundarySmoothingStopToVowelHold` | `boundarySmoothing.stopToVowelHold` |
+| `boundarySmoothingStopToVowelVoicingHold` | `boundarySmoothing.stopToVowelVoicingHold` |
+| `boundarySmoothingVelarF1Scale` | `boundarySmoothing.velarF1Scale` |
+| `boundarySmoothingVelarF2Scale` | `boundarySmoothing.velarF2Scale` |
+| `boundarySmoothingVelarF3Scale` | `boundarySmoothing.velarF3Scale` |
+| `boundarySmoothingVowelToFricFadeMs` | `boundarySmoothing.vowelToFricFadeMs` |
+| `boundarySmoothingVowelToLiquidFadeMs` | `boundarySmoothing.vowelToLiquidFadeMs` |
+| `boundarySmoothingVowelToNasalFadeMs` | `boundarySmoothing.vowelToNasalFadeMs` |
+| `boundarySmoothingVowelToStopFadeMs` | `boundarySmoothing.vowelToStopFadeMs` |
+| `boundarySmoothingVowelToVowelFadeMs` | `boundarySmoothing.vowelToVowelFadeMs` |
+| `boundarySmoothingWithinSyllableFadeScale` | `boundarySmoothing.withinSyllableFadeScale` |
+| `boundarySmoothingWithinSyllableScale` | `boundarySmoothing.withinSyllableScale` |
+| `clusterBlendDefaultPairScale` | `clusterBlend.defaultPairScale` |
+| `clusterBlendEnabled` | `clusterBlend.enabled` |
+| `clusterBlendF1Scale` | `clusterBlend.f1Scale` |
+| `clusterBlendForwardDriftStrength` | `clusterBlend.forwardDriftStrength` |
+| `clusterBlendFricToFricScale` | `clusterBlend.fricToFricScale` |
+| `clusterBlendFricToStopScale` | `clusterBlend.fricToStopScale` |
+| `clusterBlendHomorganicScale` | `clusterBlend.homorganicScale` |
+| `clusterBlendLiquidToFricScale` | `clusterBlend.liquidToFricScale` |
+| `clusterBlendLiquidToStopScale` | `clusterBlend.liquidToStopScale` |
+| `clusterBlendNasalToFricScale` | `clusterBlend.nasalToFricScale` |
+| `clusterBlendNasalToStopScale` | `clusterBlend.nasalToStopScale` |
+| `clusterBlendStopToFricScale` | `clusterBlend.stopToFricScale` |
+| `clusterBlendStopToStopScale` | `clusterBlend.stopToStopScale` |
+| `clusterBlendStrength` | `clusterBlend.strength` |
+| `clusterBlendWordBoundaryScale` | `clusterBlend.wordBoundaryScale` |
+| `clusterTimingAffricateInClusterScale` | `clusterTiming.affricateInClusterScale` |
+| `clusterTimingEnabled` | `clusterTiming.enabled` |
+| `clusterTimingFricBeforeFricScale` | `clusterTiming.fricBeforeFricScale` |
+| `clusterTimingFricBeforeStopScale` | `clusterTiming.fricBeforeStopScale` |
+| `clusterTimingStopBeforeFricScale` | `clusterTiming.stopBeforeFricScale` |
+| `clusterTimingStopBeforeStopScale` | `clusterTiming.stopBeforeStopScale` |
+| `clusterTimingTripleClusterMiddleScale` | `clusterTiming.tripleClusterMiddleScale` |
+| `clusterTimingWordFinalObstruentScale` | `clusterTiming.wordFinalObstruentScale` |
+| `clusterTimingWordMedialConsonantScale` | `clusterTiming.wordMedialConsonantScale` |
+| `diphthongAmplitudeDipFactor` | `diphthongCollapse.amplitudeDipFactor` |
+| `diphthongCollapseEnabled` | `diphthongCollapse.enabled` |
+| `diphthongDurationFloorMs` | `diphthongCollapse.durationFloorMs` |
+| `diphthongDurationScale` | `diphthongCollapse.durationScale` |
+| `diphthongMicroFrameIntervalMs` | `diphthongCollapse.microFrameIntervalMs` |
+| `diphthongOnsetHoldExponent` | `diphthongCollapse.onsetHoldExponent` |
+| `diphthongOnsetSettleMs` | `diphthongCollapse.onsetSettleMs` |
+| `diphthongRateCompensation` | `diphthongCollapse.rateCompensation` |
+| `fujisakiCommaAccentBoost` | `fujisakiClauseType.comma.phraseAmpScale` |
+| `fujisakiCommaBasePitchScale` | `fujisakiClauseType.comma.phraseAmpScale` |
+| `fujisakiCommaDeclinationScale` | `fujisakiClauseType.comma.phraseAmpScale` |
+| `fujisakiCommaFinalDropScale` | `fujisakiClauseType.comma.phraseAmpScale` |
+| `fujisakiCommaFinalRiseScale` | `fujisakiClauseType.comma.phraseAmpScale` |
+| `fujisakiCommaPhraseAmpScale` | `fujisakiClauseType.comma.phraseAmpScale` |
+| `fujisakiExclamationAccentBoost` | `fujisakiClauseType.exclamation.phraseAmpScale` |
+| `fujisakiExclamationBasePitchScale` | `fujisakiClauseType.exclamation.phraseAmpScale` |
+| `fujisakiExclamationDeclinationScale` | `fujisakiClauseType.exclamation.phraseAmpScale` |
+| `fujisakiExclamationFinalDropScale` | `fujisakiClauseType.exclamation.phraseAmpScale` |
+| `fujisakiExclamationFinalRiseScale` | `fujisakiClauseType.exclamation.phraseAmpScale` |
+| `fujisakiExclamationPhraseAmpScale` | `fujisakiClauseType.exclamation.phraseAmpScale` |
+| `fujisakiQuestionAccentBoost` | `fujisakiClauseType.question.phraseAmpScale` |
+| `fujisakiQuestionBasePitchScale` | `fujisakiClauseType.question.phraseAmpScale` |
+| `fujisakiQuestionDeclinationScale` | `fujisakiClauseType.question.phraseAmpScale` |
+| `fujisakiQuestionFinalDropScale` | `fujisakiClauseType.question.phraseAmpScale` |
+| `fujisakiQuestionFinalRiseScale` | `fujisakiClauseType.question.phraseAmpScale` |
+| `fujisakiQuestionPhraseAmpScale` | `fujisakiClauseType.question.phraseAmpScale` |
+| `lengthContrastEnabled` | `lengthContrast.enabled` |
+| `lengthContrastGeminateClosureScale` | `lengthContrast.geminateClosureScale` |
+| `lengthContrastGeminateReleaseScale` | `lengthContrast.geminateReleaseScale` |
+| `lengthContrastLongVowelFloorMs` | `lengthContrast.longVowelFloor` |
+| `lengthContrastPreGeminateVowelScale` | `lengthContrast.preGeminateVowelScale` |
+| `lengthContrastShortVowelCeilingMs` | `lengthContrast.shortVowelCeiling` |
+| `liquidDynamicsEnabled` | `liquidDynamics.enabled` |
+| `liquidDynamicsLabialGlideStartF1` | `liquidDynamics.labialGlideTransition.startF1` |
+| `liquidDynamicsLabialGlideStartF2` | `liquidDynamics.labialGlideTransition.startF2` |
+| `liquidDynamicsLabialGlideTransitionEnabled` | `liquidDynamics.labialGlideTransition.enabled` |
+| `liquidDynamicsLabialGlideTransitionPct` | `liquidDynamics.labialGlideTransition.transitionPct` |
+| `liquidDynamicsLateralOnglideDurationPct` | `liquidDynamics.lateralOnglide.durationPct` |
+| `liquidDynamicsLateralOnglideF1Delta` | `liquidDynamics.lateralOnglide.f1Delta` |
+| `liquidDynamicsLateralOnglideF2Delta` | `liquidDynamics.lateralOnglide.f2Delta` |
+| `liquidDynamicsRhoticF3DipDurationPct` | `liquidDynamics.rhoticF3Dip.dipDurationPct` |
+| `liquidDynamicsRhoticF3DipEnabled` | `liquidDynamics.rhoticF3Dip.enabled` |
+| `liquidDynamicsRhoticF3Minimum` | `liquidDynamics.rhoticF3Dip.f3Minimum` |
+| `prominenceAmplitudeBoostDb` | `prominence.amplitudeBoostDb` |
+| `prominenceAmplitudeReductionDb` | `prominence.amplitudeReductionDb` |
+| `prominenceDurationPrimaryFloorMs` | `prominence.durationPrimaryFloorMs` |
+| `prominenceDurationProminentFloorMs` | `prominence.durationProminentFloorMs` |
+| `prominenceDurationReducedCeiling` | `prominence.durationReducedCeiling` |
+| `prominenceEnabled` | `prominence.enabled` |
+| `prominenceFullVowelFloor` | `prominence.fullVowelFloor` |
+| `prominenceLongVowelMode` | `prominence.longVowelMode` |
+| `prominenceLongVowelWeight` | `prominence.longVowelWeight` |
+| `prominenceMonosyllableFloor` | `prominence.monosyllableFloor` |
+| `prominencePitchFromProminence` | `prominence.pitchFromProminence` |
+| `prominencePrimaryStressWeight` | `prominence.primaryStressWeight` |
+| `prominenceSecondaryStressLevel` | `prominence.secondaryStressLevel` |
+| `prominenceSecondaryStressWeight` | `prominence.secondaryStressWeight` |
+| `prominenceWordFinalReduction` | `prominence.wordFinalReduction` |
+| `prominenceWordInitialBoost` | `prominence.wordInitialBoost` |
+| `rateCompAffricateFloorMs` | `rateCompensation.minimumDurations.affricateMs` |
+| `rateCompClusterMaxRatioShift` | `rateCompensation.clusterMaxRatioShift` |
+| `rateCompClusterProportionGuard` | `rateCompensation.clusterProportionGuard` |
+| `rateCompDiphthongFloorMs` | `rateCompensation.minimumDurations.diphthongMs` |
+| `rateCompEnabled` | `rateCompensation.enabled` |
+| `rateCompFloorSpeedScale` | `rateCompensation.floorSpeedScale` |
+| `rateCompFricativeFloorMs` | `rateCompensation.minimumDurations.fricativeMs` |
+| `rateCompLiquidFloorMs` | `rateCompensation.minimumDurations.liquidMs` |
+| `rateCompNasalFloorMs` | `rateCompensation.minimumDurations.nasalMs` |
+| `rateCompPreRhoticClusterBonusMs` | `rateCompensation.preRhoticClusterBonusMs` |
+| `rateCompSchwaReductionEnabled` | `rateCompensation.schwaReduction.enabled` |
+| `rateCompSchwaScale` | `rateCompensation.schwaReduction.scale` |
+| `rateCompSchwaThreshold` | `rateCompensation.schwaReduction.threshold` |
+| `rateCompSemivowelFloorMs` | `rateCompensation.minimumDurations.semivowelMs` |
+| `rateCompSonorantContextBonusMs` | `rateCompensation.sonorantContextBonusMs` |
+| `rateCompStopFloorMs` | `rateCompensation.minimumDurations.stopMs` |
+| `rateCompTapFloorMs` | `rateCompensation.minimumDurations.tapMs` |
+| `rateCompTrillFloorMs` | `rateCompensation.minimumDurations.trillMs` |
+| `rateCompVoicedConsonantFloorMs` | `rateCompensation.minimumDurations.voicedConsonantMs` |
+| `rateCompVowelFloorMs` | `rateCompensation.minimumDurations.vowelMs` |
+| `rateCompWordFinalBonusMs` | `rateCompensation.wordFinalBonusMs` |
+| `specialCoarticMaxDeltaHz` | `specialCoarticulation.maxDeltaHz` |
+| `specialCoarticulationEnabled` | `specialCoarticulation.enabled` |
+| `syllableDurationCodaScale` | `syllableDuration.codaScale` |
+| `syllableDurationEnabled` | `syllableDuration.enabled` |
+| `syllableDurationOnsetScale` | `syllableDuration.onsetScale` |
+| `syllableDurationUnstressedOpenNucleusScale` | `syllableDuration.unstressedOpenNucleusScale` |
+| `trajectoryLimitApplyAcrossWordBoundary` | `trajectoryLimit.applyAcrossWordBoundary` |
+| `trajectoryLimitEnabled` | `trajectoryLimit.enabled` |
+| `trajectoryLimitLiquidRateScale` | `trajectoryLimit.liquidRateScale` |
+| `trajectoryLimitWindowMs` | `trajectoryLimit.windowMs` |

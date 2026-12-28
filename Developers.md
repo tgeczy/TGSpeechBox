@@ -1040,8 +1040,8 @@ These tools enable complete acoustic analysis of any phoneme or transition using
 
 ---
 
-## Legacy Python files (kept for reference)
+## Legacy Python file (kept for reference)
 
-`ipa.py` and `data.py` still live alongside the repo but are no longer the runtime path for NVDA. They are retained for historical reference and comparing behavior during development.
+`data.py`, the phoneme table of the original project, is still in the repo for historical reference. Nothing uses it at runtime. `ipa.py`, which went with it, is gone; the frontend took its place.
 
 If you want to tune phonemes or language rules, update YAML packs instead.

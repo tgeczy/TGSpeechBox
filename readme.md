@@ -169,14 +169,14 @@ The NVDA driver loads:
 
 This keeps the DSP core small and stable while making language updates fast and community-editable.
 
-The driver now supports NVDA 2026.1, but should be compatible across NVDA 2023.2. This has created a lot of boilerplate code, unfortunately, as supporting older NVDA is complex. Nonetheless, I recognize some people still want to use this in Windows 7 environments, so we will continue to support older NVDA as long as we can until performance penalties arise.
+The add-on supports NVDA 2024.1 to 2026.1. This has created a lot of boilerplate code, unfortunately, as supporting older NVDA is complex, but we will continue to support older NVDA as long as we can until performance penalties arise. NVDA 2024.1 itself needs Windows 8.1 or later, so the add-on no longer runs on Windows 7.
 
 ## Installation
 
 ### NVDA add-on
 
 The NVDA add-on is included with each [release](https://github.com/TGeczy/TGSpeechBox/releases). Download the `.nvda-addon` file and open it with NVDA to install.
-It supports versions 2023.2 to 2026.1.
+It supports NVDA versions 2024.1 to 2026.1.
 
 To look for a newer add-on, press **Check for Add-on Updates** in the TGSpeechBox category of NVDA's settings. The **Update channel** choice beside it says which releases are looked at: **Stable** is the full releases, release candidates included; **Prerelease** is those and the betas too. Nothing is checked until you press the button, and nothing is installed without asking you first.
 
