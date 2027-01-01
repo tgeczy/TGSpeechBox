@@ -13,7 +13,7 @@ set(TGSB_SAPI_STAGE "${CMAKE_CURRENT_BINARY_DIR}/stage")
 
 # settings_app_under_test.cpp is the settings app's own source (its load and
 # save code), so a test can press "OK" and hand the engine what it wrote.
-add_executable(tgsb_sapi_tests test_sapi_engine.cpp settings_app_under_test.cpp)
+add_executable(tgsb_sapi_tests test_sapi_engine.cpp test_sapi_jaws_host.cpp settings_app_under_test.cpp)
 add_dependencies(tgsb_sapi_tests TGSpeechSapi)
 target_include_directories(tgsb_sapi_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../cpp")
 target_compile_features(tgsb_sapi_tests PRIVATE cxx_std_17)

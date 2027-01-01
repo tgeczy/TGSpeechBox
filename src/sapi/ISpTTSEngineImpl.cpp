@@ -8,6 +8,7 @@ Licensed under the MIT License. See LICENSE for details.
 
 #include <algorithm>
 #include <cmath>
+#include <cwchar>
 #include <cwctype>
 #include <new>
 #include <string>
@@ -233,6 +234,32 @@ std::vector<sapi_clause> split_clauses(const std::wstring& text, int pause_mode)
         pos = next;
     }
     return clauses;
+}
+
+// Whether two fragments are spoken with the same voice settings, so that they
+// can be one piece of speech.
+bool same_voice(const SPVSTATE& a, const SPVSTATE& b)
+{
+    return a.RateAdj == b.RateAdj && a.Volume == b.Volume &&
+           a.PitchAdj.MiddleAdj == b.PitchAdj.MiddleAdj && a.PitchAdj.RangeAdj == b.PitchAdj.RangeAdj;
+}
+
+// How much of the start of `text` belongs to what is before it: the
+// punctuation that ends a word or a clause.  Not when more of a word follows
+// it: the stop of ".NET" is the word's own.
+size_t closing_punctuation(const wchar_t* text, size_t len)
+{
+    size_t n = 0;
+    while (n < len && text[n] && std::wcschr(L".,;:!?\u2026)]}\"'\u00BB\u201D\u2019", text[n])) ++n;
+    return (n == len || std::iswspace(text[n])) ? n : 0;
+}
+
+// Whether `text` ends a sentence: a full stop, a question or an exclamation
+// mark, behind closing quotes or brackets and white space.
+bool ends_sentence(const std::wstring& text)
+{
+    const size_t last = text.find_last_not_of(L" \t\r\n)]}\"'\u00BB\u201D\u2019");
+    return last != std::wstring::npos && std::wcschr(L".?!\u2026", text[last]) != nullptr;
 }
 
 // A spelled fragment (SPVA_SpellOut, from <spell>) is read character by
@@ -540,6 +567,10 @@ STDMETHODIMP ISpTTSEngineImpl::Speak(DWORD /*dwSpeakFlags*/,
     // fragments.  Synthesizing each word independently loses cross-word
     // coarticulation and inserts audible gaps.  Fix: batch consecutive Speak
     // fragments, synthesize once, fire bookmarks at proportional byte offsets.
+    // Where the pitch, rate or volume changes the piece ends: a batch has one
+    // voice, its first fragment's.  JAWS writes those tags into the text, and
+    // a word raised in the middle of a text was not raised, while one raised
+    // at the start raised everything after it.
 
     struct pending_bookmark {
         std::wstring mark;
@@ -555,6 +586,8 @@ STDMETHODIMP ISpTTSEngineImpl::Speak(DWORD /*dwSpeakFlags*/,
         bool has_state;
         bool spell;  // read character by character (SPVA_SpellOut)
         ULONG silence_ms = 0;  // a <silence>: nothing but this much silence
+        bool goes_on = false;  // starts inside the sentence of the batch before it
+        bool is_part = false;  // a part of a text cut where the voice changes
     };
 
     std::vector<speak_batch> batches;
@@ -593,17 +626,37 @@ STDMETHODIMP ISpTTSEngineImpl::Speak(DWORD /*dwSpeakFlags*/,
                 break;
             }
             case SPVA_Speak: {
+                const wchar_t* text = f->pTextStart ? f->pTextStart : L"";
+                size_t text_len = f->pTextStart ? f->ulTextLen : 0;
+                if (cur.has_state && !cur.text.empty() && !same_voice(cur.first_state, f->State)) {
+                    // What closes the text before the change stays with it.
+                    const size_t closing = closing_punctuation(text, text_len);
+                    cur.text.append(text, closing);
+                    text += closing;
+                    text_len -= closing;
+                    // White space says nothing in any voice.
+                    if (std::all_of(text, text + text_len, [](wchar_t c) { return std::iswspace(c) != 0; })) {
+                        cur.text.append(text, text_len);
+                        break;
+                    }
+                    const bool goes_on = !ends_sentence(cur.text);
+                    cur.is_part = true;
+                    batches.push_back(std::move(cur));
+                    cur = {};
+                    cur.goes_on = goes_on;
+                    cur.is_part = true;
+                }
                 if (!cur.has_state) {
                     cur.first_state = f->State;
                     cur.first_text_src_offset = f->ulTextSrcOffset;
                     cur.has_state = true;
                 }
-                if (f->pTextStart && f->ulTextLen > 0) {
+                if (text_len > 0) {
                     // JAWS sends each word as a separate fragment without
                     // whitespace.  Ensure words don't run together.
                     if (!cur.text.empty()) {
                         wchar_t last = cur.text.back();
-                        wchar_t first = f->pTextStart[0];
+                        wchar_t first = text[0];
                         bool added_space = false;
                         if (last != L' ' && last != L'\t' && last != L'\n' &&
                             first != L' ' && first != L'\t' && first != L'\n') {
@@ -614,7 +667,7 @@ STDMETHODIMP ISpTTSEngineImpl::Speak(DWORD /*dwSpeakFlags*/,
                                   (unsigned)last, (unsigned)first,
                                   added_space ? "YES" : "NO");
                     }
-                    cur.text.append(f->pTextStart, f->ulTextLen);
+                    cur.text.append(text, text_len);
                 }
                 break;
             }
@@ -687,7 +740,8 @@ STDMETHODIMP ISpTTSEngineImpl::Speak(DWORD /*dwSpeakFlags*/,
 
     // Every batch's clauses (for spelled text, its characters), and where the
     // sentences start: at the first clause of a batch and after a clause that
-    // ends with a full stop, a question mark or an exclamation mark.
+    // ends with a full stop, a question mark or an exclamation mark.  A batch
+    // that goes on with the sentence before it starts none.
     const int pm = tgsb::get_settings_cached(rt_->base_dir()).pauseMode;
     struct text_pos { size_t batch; size_t clause; };
     std::vector<std::vector<sapi_clause>> batch_clauses(batches.size());
@@ -697,7 +751,7 @@ STDMETHODIMP ISpTTSEngineImpl::Speak(DWORD /*dwSpeakFlags*/,
         if (b.text.empty()) continue;
         batch_clauses[bi] = b.spell ? spell_clauses(b.text) : split_clauses(b.text, pm);
         for (size_t ci = 0; ci < batch_clauses[bi].size(); ++ci) {
-            const char before = ci ? batch_clauses[bi][ci - 1].clause_type : '.';
+            const char before = ci ? batch_clauses[bi][ci - 1].clause_type : (b.goes_on ? ',' : '.');
             if (before == '.' || before == '?' || before == '!')
                 sentences.push_back({ bi, ci });
         }
@@ -855,7 +909,8 @@ STDMETHODIMP ISpTTSEngineImpl::Speak(DWORD /*dwSpeakFlags*/,
                 static_cast<double>(batch.has_state ? batch.first_state.PitchAdj.RangeAdj : 0) / 10.0),
             0.0, 1.0);
 
-        add_sentence_boundary_event(pOutputSite, ctx.bytes_written, batch.first_text_src_offset);
+        if (!batch.goes_on)
+            add_sentence_boundary_event(pOutputSite, ctx.bytes_written, batch.first_text_src_offset);
 
 
         // Stream as it renders (#128).  The batch used to be synthesized
@@ -896,7 +951,7 @@ STDMETHODIMP ISpTTSEngineImpl::Speak(DWORD /*dwSpeakFlags*/,
             std::wstring clauseText = padEmojiWithSpacesW(
                 batch.text.substr(clause.start, clause.len));
             params.clause_type = clause.clause_type;
-            params.whole_text = batch.spell || clauses.size() == 1;
+            params.whole_text = batch.spell || (clauses.size() == 1 && !batch.is_part);
             hr = rt_->queue_text(clauseText, params);
             if (FAILED(hr)) {
                 DEBUG_LOG("TGSpeechSapi: queue_text failed 0x%08X", hr);
